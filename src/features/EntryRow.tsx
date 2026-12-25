@@ -1,0 +1,53 @@
+import { useRouter } from "expo-router";
+import { ArrowRightLeft } from "lucide-react-native";
+import { Pressable, View } from "react-native";
+import { CategoryIcon, Txt } from "@/components/ui";
+import type { Entry } from "@/core/types";
+import { formatDay, formatNPR } from "@/lib/format";
+import { SAVINGS_BUCKET } from "@/lib/money";
+import { useColors } from "@/theme";
+
+/** One entry in a list. A tap opens it for editing. */
+export function EntryRow({ entry: e, showDate, goalView, onOpen }: {
+  entry: Entry;
+  showDate?: boolean;
+  /** Seen from its goal: + is money that went in. */
+  goalView?: boolean;
+  onOpen?: () => void;
+}) {
+  const c = useColors();
+  const router = useRouter();
+  const transfer = e.kind === "transfer";
+  const saving = e.bucket === SAVINGS_BUCKET;
+  const loan = e.kind === "lent" ? (e.amount < 0 ? "gave it back" : "lent") : e.kind === "borrowed" ? (e.amount < 0 ? "paid back" : "borrowed") : "";
+  const details = [
+    showDate && formatDay(e.date),
+    transfer ? (e.account && e.to_account ? `${e.account} to ${e.to_account}` : e.account || e.to_account) : loan || (e.name !== e.category && !(goalView && saving) && e.category),
+    !transfer && e.account && (saving ? (e.amount < 0 ? `to ${e.account}` : `from ${e.account}`) : e.account),
+    saving && !goalView && (e.amount < 0 ? "taken from savings" : "moved to savings"),
+    !goalView && e.goal && `${e.kind === "income" ? "to" : "from"} ${e.goal}`,
+    !e.linked && (loan ? "settled" : "not counted"),
+    e.note,
+  ].filter(Boolean);
+  const plus = goalView ? (saving ? e.amount > 0 : e.kind === "income" || e.kind === "borrowed") : e.kind === "borrowed" ? e.amount > 0 : e.kind === "income" || e.amount < 0;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => { onOpen?.(); router.push({ pathname: "/entry", params: { id: e.id } }); }}
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, borderRadius: 12, backgroundColor: pressed ? c.muted : undefined })}
+    >
+      {transfer ? (
+        <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: c.muted }}>
+          <ArrowRightLeft size={18} color={c.mutedText} />
+        </View>
+      ) : (
+        <CategoryIcon name={loan ? "Loan" : e.category} />
+      )}
+      <View style={{ flex: 1 }}>
+        <Txt lines={1}>{e.name}</Txt>
+        {details.length ? <Txt kind="small" color="mutedText" lines={1}>{details.join(" · ")}</Txt> : null}
+      </View>
+      <Txt amount color={plus ? "primary" : transfer || saving || loan ? "mutedText" : "foreground"}>{plus ? "+" : ""}{formatNPR(Math.abs(e.amount))}</Txt>
+    </Pressable>
+  );
+}

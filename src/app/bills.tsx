@@ -1,0 +1,123 @@
+/** Things that repeat, and limits per category. */
+import { Plus, Trash2 } from "lucide-react-native";
+import { useState } from "react";
+import { View } from "react-native";
+import { AmountField } from "@/components/AmountField";
+import { Bar, Between, Button, Card, Chips, confirm, Field, IconButton, Problem, Row, Screen, Select, Sheet, Toggle, Txt } from "@/components/ui";
+import { BS_MONTHS } from "@/core/bs";
+import type { Frequency } from "@/core/types";
+import { addRule, deleteAllowance, deleteRule, listAllowances, loadRules, monthlyCost, nextDue, saveAllowance } from "@/data/recurring";
+import { BucketPicker } from "@/features/BucketPicker";
+import { CategoryPicker } from "@/features/CategoryPicker";
+import { formatNPR, formatShortDate, parseAmount } from "@/lib/format";
+import { change, useData } from "@/store";
+import { useColors } from "@/theme";
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const OFTEN: { value: Frequency; label: string }[] = [
+  { value: "monthly", label: "Monthly" },
+  { value: "weekly", label: "Weekly" },
+  { value: "quarterly", label: "Every 3 months" },
+  { value: "yearly", label: "Yearly" },
+];
+
+export default function Bills() {
+  const c = useColors();
+  const rules = useData((db, now) => loadRules(db).map((r) => ({ ...r, next: nextDue(r, now), monthly: monthlyCost(r) })).sort((a, b) => (a.next < b.next ? -1 : 1)));
+  const limits = useData(listAllowances);
+  const [sheet, setSheet] = useState<"rule" | "limit" | null>(null);
+  const total = (kind: string) => rules.filter((r) => r.kind === kind).reduce((s, r) => s + r.monthly, 0);
+  return (
+    <Screen>
+      <Card title="Bills and income" note={rules.length ? `About ${formatNPR(total("expense"))} in bills and ${formatNPR(total("income"))} in income a month` : "Rent, salary and subscriptions are added to every new month and make the forecast surer."} right={<IconButton icon={Plus} label="Add a bill or income" color="primary" onPress={() => setSheet("rule")} />}>
+        {rules.map((r) => (
+          <Row key={r.id}>
+            <View style={{ flex: 1 }}>
+              <Txt lines={1}>{r.name}</Txt>
+              <Txt kind="small" color="mutedText">{r.last_day ? "Entry added on the day · " : ""}{OFTEN.find((o) => o.value === r.frequency)?.label}{r.next ? ` · next ${formatShortDate(r.next)}` : ""}</Txt>
+            </View>
+            <Txt amount color={r.kind === "income" ? "primary" : "foreground"}>{formatNPR(r.amount)}</Txt>
+            <IconButton icon={Trash2} label={`Remove ${r.name}`} onPress={() => confirm(`Remove "${r.name}"?`, r.last_day ? "Entries already added stay. No new ones are made." : "Months it was already added to stay as they are.", "Remove", () => change((db) => deleteRule(db, r.id)))} />
+          </Row>
+        ))}
+      </Card>
+      <Card title="Limits" note="The most you want to spend on a category each month." right={<IconButton icon={Plus} label="Add a limit" color="primary" onPress={() => setSheet("limit")} />}>
+        {limits.map((a) => (
+          <View key={a.category} style={{ gap: 6 }}>
+            <Between>
+              <View style={{ flex: 1 }}>
+                <Txt lines={1}>{a.category}</Txt>
+                <Txt kind="small" color={a.remaining < 0 ? "destructive" : "mutedText"}>
+                  {a.remaining < 0 ? `${formatNPR(-a.remaining)} over` : `${formatNPR(a.remaining)} left`} of {formatNPR(a.available)}
+                  {a.carry_in > 0 ? ` (${formatNPR(a.carry_in)} carried over)` : ""}
+                </Txt>
+              </View>
+              <IconButton icon={Trash2} label={`Remove the ${a.category} limit`} onPress={() => confirm(`Remove the ${a.category} limit?`, "", "Remove", () => change((db) => deleteAllowance(db, a.category)))} />
+            </Between>
+            <Bar value={a.spent} max={a.available} color={a.remaining < 0 ? c.destructive : c.primary} />
+          </View>
+        ))}
+      </Card>
+      <Sheet open={sheet === "rule"} onClose={() => setSheet(null)} title="Bill or income"><RuleForm onDone={() => setSheet(null)} /></Sheet>
+      <Sheet open={sheet === "limit"} onClose={() => setSheet(null)} title="Category limit"><LimitForm onDone={() => setSheet(null)} /></Sheet>
+    </Screen>
+  );
+}
+
+function RuleForm({ onDone }: { onDone: () => void }) {
+  const [kind, setKind] = useState<"expense" | "income">("expense");
+  const [name, setName] = useState("");
+  const [amount, setAmount] = useState("");
+  const [bucket, setBucket] = useState("Fundamentals");
+  const [frequency, setFrequency] = useState<Frequency>("monthly");
+  const [day, setDay] = useState("1");
+  const [weekday, setWeekday] = useState(0);
+  const [month, setMonth] = useState(1);
+  const [error, setError] = useState("");
+  const save = () => {
+    const problem = change((db, now) =>
+      addRule(db, { kind, name, amount: parseAmount(amount), bucket, frequency, due_day: frequency === "weekly" ? weekday : Math.round(parseAmount(day)) || 1, due_month: month }, now),
+    );
+    if (problem) setError(problem);
+    else onDone();
+  };
+  return (
+    <>
+      <Chips options={[{ value: "expense", label: "Bill" }, { value: "income", label: "Income" }]} value={kind} onChange={setKind} />
+      <Field label="Name" placeholder={kind === "income" ? "Salary" : "Rent"} value={name} onChangeText={setName} />
+      <AmountField label="Amount (NPR)" value={amount} onChangeText={setAmount} />
+      {kind === "expense" ? <BucketPicker value={bucket} onChange={setBucket} /> : null}
+      <Select label="How often" value={frequency} options={OFTEN} onChange={setFrequency} />
+      {frequency === "weekly" ? (
+        <Select label="Every" value={weekday} options={WEEKDAYS.map((label, value) => ({ value, label }))} onChange={setWeekday} />
+      ) : (
+        <AmountField label="Day of the Nepali month" value={day} onChangeText={setDay} />
+      )}
+      {frequency === "quarterly" || frequency === "yearly" ? <Select label="First due in" value={month} options={BS_MONTHS.map((label, i) => ({ value: i + 1, label }))} onChange={setMonth} /> : null}
+      <Txt kind="small" color="mutedText">It is added to this month now, and to every new month it is due in.</Txt>
+      <Problem text={error} />
+      <Button title="Add" onPress={save} />
+    </>
+  );
+}
+
+function LimitForm({ onDone }: { onDone: () => void }) {
+  const [category, setCategory] = useState("");
+  const [amount, setAmount] = useState("");
+  const [rollover, setRollover] = useState(false);
+  const [error, setError] = useState("");
+  const save = () => {
+    const problem = change((db, now) => saveAllowance(db, { category, amount: parseAmount(amount), rollover }, now));
+    if (problem) setError(problem);
+    else onDone();
+  };
+  return (
+    <>
+      <CategoryPicker kind="expense" spendingOnly value={category} onPick={setCategory} />
+      <AmountField label="Most per month (NPR)" value={amount} onChangeText={setAmount} />
+      <Toggle label="Carry what is left into the next month" value={rollover} onChange={setRollover} />
+      <Problem text={error} />
+      <Button title="Save" onPress={save} />
+    </>
+  );
+}

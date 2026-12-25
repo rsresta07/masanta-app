@@ -1,56 +1,72 @@
-# Welcome to your Expo app 👋
+# Budget Predictor for phones
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Shows what this month and next month will likely cost, on Nepali months. Works offline, with no login. All data stays on the phone.
 
-## Get started
+New to Expo? Start with [docs/LEARN-EXPO.md](docs/LEARN-EXPO.md).
 
-1. Install dependencies
+## Run it on your phone
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
+1. Install **Expo Go**: from the App Store on an iPhone, or from [expo.dev/go](https://expo.dev/go) on Android (choose SDK 58).
+2. Connect the phone and this computer to the same Wi-Fi.
+3. In this folder:
 
    ```bash
+   npm install        # the first time only
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
+4. Scan the QR code: with the Camera app on an iPhone, or inside Expo Go on Android.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+| Problem | Try |
+|---|---|
+| It keeps loading or can't connect | The computer's firewall may block the phone. On Ubuntu: `sudo ufw allow from 192.168.1.0/24 to any port 8081 proto tcp` (use your own network's numbers). Or run `npx expo start --tunnel`, which also works across networks |
+| "Project is incompatible with this version of Expo Go" | Install the Expo Go for SDK 58 from expo.dev/go |
+| Strange errors after changing packages | `npx expo start --clear` |
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Bring your data
 
-## Get a fresh project
+- **From Cashew:** export the data file in Cashew, get it onto the phone, then More, Import from Cashew.
+- **From the web app:** export the JSON backup in its Settings, then More, Settings, Restore a backup.
 
-When you're ready, run:
+Save a backup now and then (More, Settings). Removing the app or Expo Go removes the data.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `npx expo start` | Starts the app for your phone |
+| `npm run phone` | The same, but easy on a weak computer: Expo Go only, one worker, low priority |
+| `npm test` | Checks calculations, the import and backups with made-up data |
+| `npm run typecheck` | Finds type mistakes |
+| `npm run lint` | Finds common code mistakes |
+| `npm run apk` | Builds the app to install on an Android phone |
+| `npm run web` | Preview in a browser, for layout only |
+
+## Install it as a real app (Android)
+
+The installed app opens without the computer and can bring in new Cashew exports by itself.
 
 ```bash
-npm run reset-project
+npm run apk
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+This makes `dist/budget-predictor.apk`. The first time takes a while; later ones are quicker. It needs a JDK 17 and the Android SDK, by default in `~/Android/jdk-17` and `~/Android/Sdk`.
 
-### Other setup steps
+1. Send the file to your phone (cable, Drive, or a chat with yourself) and open it there.
+2. Android asks whether that app may install other apps. Allow it.
+3. The installed app has its own data, separate from Expo Go. Save a backup in Expo Go first and restore it in the new app, or import from Cashew again.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Installing a newer APK over it keeps your data. **Removing the app deletes it.** Each APK is signed with Expo's shared test key, which is fine for your own phone but not for the Play Store.
 
-## Learn more
+An iPhone needs a paid Apple Developer account and can't read another app's exports.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Let Cashew keep it up to date
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+1. In the installed app: More, Import from Cashew, switch on **Bring in new Cashew exports**.
+2. Allow it to read files, then come back.
+3. In Cashew, export the data file. It goes to Downloads.
+4. Back here, check the newest export once and import it.
 
-## Join the community
+From then on: export in Cashew, open this app. If you change a month here, Cashew stops updating that month; Home tells you and offers to use Cashew's figures again. Old exports in Downloads can be deleted.
 
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+The app icon is still Expo's sample. Replace the pictures in `assets/` before you share the app.

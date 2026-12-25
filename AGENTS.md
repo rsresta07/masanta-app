@@ -1,35 +1,88 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+# AGENTS.md: budget-predictor-mobile
 
-## Expo has changed — do not trust your training data
+Binding rules for every agent working in this folder. The phone app: Expo SDK 58, React Native, TypeScript, Expo Router, SQLite. It works offline, has no login and talks to no server of ours.
 
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo SDK, Expo Services, or React Native API:
+## 1. Before you edit
 
-1. Run `npx @expo/agent-cli docs:search <query>`.
-2. If the CLI can't find docs for this SDK, use the major version of `expo` in `package.json` to fetch `https://docs.expo.dev/versions/v<major>.0.0/`.
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+- **M-1** Read this file and `DESIGN.md` in full. `docs/LEARN-EXPO.md` explains the folders to a beginner; keep it true when you move things.
+- **M-2** Expo changes every release. Check the docs for the SDK in `package.json` before using an Expo or React Native API: `npx @expo/agent-cli docs:search <query>`, or `https://docs.expo.dev/versions/v58.0.0/`.
+- **M-3** The owner runs the app on a real phone, both in Expo Go and installed from `npm run apk`. It must keep working in Expo Go: use only native modules it includes. If a feature needs another one, ask first. The one so far is our own `modules/all-files-access`, which is null in Expo Go; the feature then hides or explains itself.
 
-## Navigation & Routing
+## 2. Where things go
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+| Folder | Holds | May import |
+|---|---|---|
+| `src/core/` | Calendar, forecast, Cashew reader. Plain calculations | `core`, `lib`, `data/db` types |
+| `src/data/` | Everything that reads or writes SQLite | `core`, `lib`, `data` |
+| `src/lib/` | Formatting and small calculations, shared with the web app | `core/types`, `lib` |
+| `src/files.ts`, `src/cashewFolder.ts` | Files in and out: the picker, sharing, and finding Cashew's exports in Downloads | `data`, `core`, `modules` |
+| `modules/` | Our own native code (Kotlin), one folder per module | nothing of ours |
+| `src/store.ts` | `useData` to read, `change` to write | `data`, `lib` |
+| `src/components/` | Building blocks with no knowledge of a screen | `store`, `lib`, `core`, `theme` |
+| `src/features/` | Parts of screens | anything but `app` |
+| `src/app/` | One file per screen. Every file here becomes a route | anything |
 
-## Expo Services
+- **M-4** `core/`, `lib/` and `data/` never import React, React Native or Expo, so tests can run them in Node. The one exception is `data/phoneDb.ts`.
+- **M-5** Screens hold no SQL. Add a function in `data/` and call it through `useData` or `change`.
+- **M-24** `components/NavBar.tsx` is the one navigation bar, drawn under every page in `app/_layout.tsx`. It must look and work like the web's phone bar (`AppShell.tsx` and `MoreSheet.tsx`). A new page gets a line in its `MORE` list; only long forms hide the bar.
+- **M-6** Do not put helpers or components in `src/app/`: they would become screens.
 
-- Use Expo Build (`eas build`, formerly EAS Build) to build and sign the app in the cloud without local Xcode or Android Studio.
-- Use Expo Submit (`eas submit`, formerly EAS Submit) to submit builds to the app stores.
-- Use Expo Update (`eas update`, formerly EAS Update) to ship over-the-air updates.
+## 3. Data
 
-Run EAS CLI as `bunx eas-cli <command>` in Bun projects or `npx eas-cli@latest <command>` otherwise. Use that form wherever the docs show `eas <command>`.
-Docs: https://docs.expo.dev/eas/index.md
+- **M-7** An entry changes its month, its account and its goal together. Only `data/entries.ts`, `data/goals.ts` and `data/planned.ts` do that, inside `db.tx`. Deleting must exactly undo adding.
+- **M-25** Money moved to savings or a goal is never spending. Keep it out of every list, chart, limit and filter of spending; its target and progress live on Goals. It still leaves the account, so "Left" subtracts it as its own line; below 0 it reads "Taken from savings". A goal may have no target: show only what it holds.
+- **M-30** Goal money sits on top of an account's `amount`; show an account with `heldIn` (`lib/currency.ts`). `goal_places` says which account holds it and only `data/goals.ts` changes it. Where it came from (`sourcesOf`) is read from the entries, never stored or guessed.
+- **M-31** Loans are entries of kind `lent` or `borrowed` with the person as the name, negative when given back. Never spending or income. What is open is on `app/loans.tsx`.
+- **M-32** Show only money that exists: income not entered yet never appears as a line or in what is left.
+- **M-26** An account can be savings or money to spend (`account_prefs`, `data/accounts.ts`). The choice moves no money. Read a month only through `startedWith` and `monthFigures` in `lib/money.ts`, never `starting_balance` or `closing_balance` directly, and add `set_aside_start` back when saving a typed start. An import only suggests savings accounts; the person's choice wins.
+- **M-27** Cashew updates by themselves (`data/cashewSync.ts`, `cashewFolder.ts`). The first import is always checked by the person; later ones reuse those choices and never ask. An automatic import may only refresh months with `source = 'cashew'`, must not bring back a goal, bill or limit deleted here, and must refuse an export with far fewer entries than before. A month changed here is left alone, and Home says so with a way back. Anything new that edits a month must clear `source`.
+- **M-28** While updates are on, `ensureMonths` adds no bills to a new month and marks it as Cashew's. Otherwise those bills would count as a change made here and stop the updates.
+- **M-8** Database changes are new steps at the END of `STEPS` in `data/schema.ts`. Never edit a step that exists: phones have already run it, and there is no server copy of the data.
+- **M-9** A new table or column also goes into `data/backup.ts` (export and restore) and `clearAll`.
+- **M-10** Problems the person can fix are thrown as `UserError` with a plain sentence. Everything else shows the general message.
+- **M-11** Replacing or erasing data keeps a safety copy first (`keepSafetyCopy`) and asks first (`confirm`).
+- **M-12** Dates are `YYYY-MM-DD` text in the phone's own time zone (`localISO`). Never `toISOString().slice(0, 10)` on a real date: in Nepal it gives yesterday until 05:45.
+- **M-13** NEVER commit a real Cashew file, backup or real amounts. Test data is made up in `tests/cashewFile.ts`.
 
-## Rules
+## 4. Same answers as the web
 
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library, run `npx @expo/agent-cli status` to learn whether the app is compatible with Expo Go or needs a development build.
-- Install packages with `npx @expo/agent-cli install <package>`, never with npm, yarn, pnpm, or bun add. It resolves SDK-compatible versions.
-- Before you declare a task done, run `npx @expo/agent-cli typecheck` and `npx @expo/agent-cli lint`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies.
+- **M-14** `src/core/` and parts of `src/data/` are a port of `budget-predictor-api`. Same data must give the same forecast. Change the Go side first, then the port, then compare.
+
+| Here | There |
+|---|---|
+| `core/bs.ts` | `bs/` |
+| `core/predict.ts`, `forecasters.ts`, `season.ts`, `income.ts`, `outlook.ts` | `xlsx/` |
+| `core/cashew.ts` | `cashew/` |
+| `data/accounts.ts` | `cmd/accounts.go` |
+| `data/entries.ts`, `cashewImport.ts`, `backup.ts` | `cmd/entries.go`, `cashew_import.go`, `export.go` and `restore.go` |
+| `lib/*` | `budget-predictor-next/src/lib/*` |
+
+- **M-15** The backup file is a contract with the web app. Adding a field is fine; renaming or removing one needs root rule X-2.
+- **M-29** Automatic Cashew updates exist only here; the web app has no access to the phone's files. `source` on months and `external_id` on entries in a backup are written and read only by this app.
+- **M-33** Only here, not on the web: repeating entries (`data/repeats.ts`) and the page to add and edit accounts (`app/accounts.tsx`; the web does it in Settings).
+- **M-34** `hidden` in `account_prefs` only leaves an account out of the row on Home. Totals, forecasts and every picker (the entry form above all) keep it. The web app does not have it.
+- **M-16** The app never sends data anywhere. The only request is the exchange rate download in `data/rates.ts`, started by the person.
+
+## 5. Commands
+
+Run them in this folder.
+
+```bash
+npx expo start            # then scan the QR code with Expo Go
+npm run phone             # the same on one worker at low priority, for a weak computer
+npm run typecheck && npm run lint && npm test
+npx expo-doctor
+npx expo export --platform android --output-dir /tmp/budget-bundle   # proves it bundles
+npm run apk               # builds dist/budget-predictor.apk, the app to install
+```
+
+- **M-17** Install packages with `npx expo install <package>`, never plain `npm install <package>`: it picks the version that fits the SDK.
+- **M-18** Never edit `ios/` or `android/`. `npm run apk` makes `android/` from `app.json` and the packages, and git ignores it. Native settings live in `app.json`, native code in `modules/`. After changing either, build and install the app again.
+- **M-19** Done means typecheck, lint, tests and the bundle pass, and changed screens were looked at in light and dark at 390px wide. The browser preview (`npm run web`) is fine for layout, but the share menu, confirm dialogs, keyboard and vibration only exist on a phone: say when those were not tried.
+- **M-20** After changing `metro.config.js` or adding a `*.web.tsx` file, restart with `npx expo start --clear`.
+- **M-21** In the browser preview, move by tapping. A hard reload may fail because the old page still holds the database file.
+- **M-22** Pick files on the phone with `File.pickFileAsync()` from `expo-file-system`, never `expo-document-picker`: in Expo Go on Android the picker's copy fails with "Missing 'READ' permission". The picked file is the person's original: never delete, move or write to it.
+- **M-23** Anything that touches files, sharing or another native module is reported as "not tried on a phone" until the owner has tried it. The browser preview takes a different path there and proves nothing.
 
 <!-- BEGIN EXPO AGENT CLI MANAGED BLOCK -->
 <!-- Generated by `npx @expo/agent-cli agents:setup`. Everything inside the markers is overwritten on the next run. -->

@@ -1,18 +1,48 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+/**
+ * The frame around every screen. Expo Router starts here.
+ * `Stack` means screens slide over each other, and Back takes the top one off.
+ */
+import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router";
+import { Stack } from "expo-router/stack";
+import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
+import { AppState, useColorScheme } from "react-native";
+import { EyeButton } from "@/components/EyeButton";
+import { NavBar } from "@/components/NavBar";
+import { loadPreferences, wakeUp } from "@/store";
+import { useColors } from "@/theme";
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+loadPreferences();
 
-SplashScreen.preventAutoHideAsync();
+export default function RootLayout() {
+  const c = useColors();
+  const base = useColorScheme() === "dark" ? DarkTheme : DefaultTheme;
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+  useEffect(() => {
+    wakeUp();
+    const sub = AppState.addEventListener("change", (state) => state === "active" && wakeUp());
+    return () => sub.remove();
+  }, []);
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
+    <ThemeProvider value={{ ...base, colors: { ...base.colors, background: c.background, card: c.background, text: c.foreground, primary: c.primary, border: c.border } }}>
+      <StatusBar style="auto" />
+      <Stack screenOptions={{ headerShadowVisible: false, headerBackButtonDisplayMode: "minimal", headerTitleStyle: { fontSize: 18, fontWeight: "700" }, headerRight: () => <EyeButton /> }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="entry" options={{ presentation: "modal", title: "Add", headerRight: undefined }} />
+        <Stack.Screen name="month/[id]" options={{ title: "Edit month", headerRight: undefined }} />
+        <Stack.Screen name="months" options={{ title: "Past months" }} />
+        <Stack.Screen name="accounts" options={{ title: "Accounts" }} />
+        <Stack.Screen name="loans" options={{ title: "Lent and borrowed" }} />
+        <Stack.Screen name="goals" options={{ title: "Goals" }} />
+        <Stack.Screen name="insights" options={{ title: "Insights" }} />
+        <Stack.Screen name="categories" options={{ title: "Categories" }} />
+        <Stack.Screen name="bills" options={{ title: "Bills and limits" }} />
+        <Stack.Screen name="planner" options={{ title: "Planner" }} />
+        <Stack.Screen name="import" options={{ title: "Import from Cashew" }} />
+        <Stack.Screen name="settings" options={{ title: "Settings" }} />
+      </Stack>
+      <NavBar />
     </ThemeProvider>
   );
 }

@@ -4,7 +4,8 @@ import { Stack } from "expo-router/stack";
 import { Plus, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
-import { AmountField, Button, Card, Field, IconButton, Problem, Row, Screen, Select, Txt } from "@/components/ui";
+import { AmountField, PadRow } from "@/components/AmountField";
+import { Button, Card, Field, IconButton, Problem, Row, Screen, Select, Txt } from "@/components/ui";
 import type { BudgetMonth } from "@/core/types";
 import { syncCarryOver, updateMonth } from "@/data/months";
 import { SPENDING_BUCKETS } from "@/lib/alerts";
@@ -75,18 +76,20 @@ function MonthForm({ month: m }: { month: BudgetMonth }) {
     <Screen>
       <Stack.Screen options={{ title: m.name }} />
       <Card title="Money">
-        <AmountField label="Started with" keyboardType="numbers-and-punctuation" value={start} onChangeText={setStart} />
+        <AmountField label="Started with" signed value={start} onChangeText={setStart} />
         <Button small variant="ghost" title="Use what the month before left" onPress={() => setError(change((db) => syncCarryOver(db, m.id)))} />
         {!incomes.length ? <AmountField label="Income in total" value={income} onChangeText={setIncome} /> : null}
         <AmountField label="Budget for spending" value={budget} onChangeText={setBudget} />
         {suggestion > 0 ? <Button small variant="ghost" title={`Use ${formatNPR(suggestion)}, which fits your split`} onPress={() => setBudget(String(suggestion))} /> : null}
       </Card>
       <Card title="How to split it" note="Savings are a share of all the money. Needs and wants share the budget. Together 100.">
-        <Row style={{ alignItems: "flex-end" }}>
-          <View style={{ flex: 1 }}><AmountField label="Needs %" value={needs} onChangeText={setNeeds} /></View>
-          <View style={{ flex: 1 }}><AmountField label="Wants %" value={wants} onChangeText={setWants} /></View>
-          <View style={{ flex: 1 }}><AmountField label="Savings %" value={future} onChangeText={setFuture} /></View>
-        </Row>
+        <PadRow>
+          <Row style={{ alignItems: "flex-end" }}>
+            <View style={{ flex: 1 }}><AmountField label="Needs %" value={needs} onChangeText={setNeeds} /></View>
+            <View style={{ flex: 1 }}><AmountField label="Wants %" value={wants} onChangeText={setWants} /></View>
+            <View style={{ flex: 1 }}><AmountField label="Savings %" value={future} onChangeText={setFuture} /></View>
+          </Row>
+        </PadRow>
       </Card>
       <Lines title="Income by source" hint="Salary" lines={incomes} onChange={setIncomes} />
       <Lines
@@ -115,12 +118,14 @@ function Lines({ title, note, hint, lines, onChange, extra, newExtra = extra?.in
   return (
     <Card title={title} note={note} right={<IconButton icon={Plus} label={`Add to ${title}`} color="primary" onPress={() => onChange([...lines, draft("", "", newExtra)])} />}>
       {lines.map((l) => (
-        <Row key={l.key} style={{ gap: 6 }}>
-          <View style={{ flex: 5 }}><Field placeholder={hint} value={l.name} onChangeText={(name) => set(l.key, { name })} /></View>
-          <View style={{ flex: 4 }}><AmountField keyboardType="numbers-and-punctuation" accessibilityLabel={`${l.name} amount`} value={l.amount} onChangeText={(amount) => set(l.key, { amount })} /></View>
-          {extra ? <View style={{ flex: 4 }}><Select value={l.extra || extra.initial} options={extra.options} onChange={(v) => set(l.key, { extra: v })} /></View> : null}
-          <IconButton icon={Trash2} label={`Remove ${l.name}`} onPress={() => onChange(lines.filter((x) => x.key !== l.key))} />
-        </Row>
+        <PadRow key={l.key}>
+          <Row style={{ gap: 6 }}>
+            <View style={{ flex: 5 }}><Field placeholder={hint} value={l.name} onChangeText={(name) => set(l.key, { name })} /></View>
+            <View style={{ flex: 4 }}><AmountField signed name={`${l.name} amount`} value={l.amount} onChangeText={(amount) => set(l.key, { amount })} /></View>
+            {extra ? <View style={{ flex: 4 }}><Select value={l.extra || extra.initial} options={extra.options} onChange={(v) => set(l.key, { extra: v })} /></View> : null}
+            <IconButton icon={Trash2} label={`Remove ${l.name}`} onPress={() => onChange(lines.filter((x) => x.key !== l.key))} />
+          </Row>
+        </PadRow>
       ))}
     </Card>
   );

@@ -37,14 +37,16 @@ export function loadMonths(db: Db, now: Date): BudgetMonth[] {
   const expenses = group(db.all<CategoryExpense & { month_id: number }>(`SELECT month_id, category, bucket, amount FROM month_expenses ORDER BY bucket, category`));
   const accounts = group(db.all<AccountBalance & { month_id: number }>(`SELECT month_id, account, amount, currency, start_amount FROM month_accounts ORDER BY account`));
   const today = localDay(now);
-  const saving = new Set(accountPrefs(db).filter((p) => p.savings).map((p) => p.account.toLowerCase()));
+  const prefs = accountPrefs(db);
+  const saving = new Set(prefs.filter((p) => p.savings).map((p) => p.account.toLowerCase()));
+  const hidden = new Set(prefs.filter((p) => p.hidden).map((p) => p.account.toLowerCase()));
   const rates = getRates(db);
   const npr = (a: AccountBalance) => toNPR(a.amount, a.currency, rates) ?? 0;
   const kept = db.all<{ account: string; amount: number }>(`SELECT account, SUM(amount) AS amount FROM goal_places GROUP BY account`);
   const inGoals = (a: AccountBalance) => convert(kept.find((k) => k.account.toLowerCase() === a.account.toLowerCase())?.amount ?? 0, BASE_CURRENCY, a.currency, rates) ?? 0;
   const isNow = (m: MonthRow) => today >= toDay(m.start_date) && today <= toDay(m.end_date);
   return rows.map((m, i) => {
-    const mineAccounts = (accounts.get(m.id) ?? []).map((a) => ({ ...a, savings: saving.has(a.account.toLowerCase()), ...(isNow(m) && inGoals(a) ? { in_goals: round2(inGoals(a)) } : {}) }));
+    const mineAccounts = (accounts.get(m.id) ?? []).map((a) => ({ ...a, savings: saving.has(a.account.toLowerCase()), hidden: hidden.has(a.account.toLowerCase()), ...(isNow(m) && inGoals(a) ? { in_goals: round2(inGoals(a)) } : {}) }));
     const set = mineAccounts.filter((a) => a.savings);
     // The start is what the month before ended with; an account it did not have counts as unchanged.
     const before = accounts.get(rows[i + 1]?.id ?? 0) ?? [];

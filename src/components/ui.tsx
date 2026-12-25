@@ -1,8 +1,8 @@
 /** The building blocks every screen is made of. Look here before styling anything by hand. */
-import { ChevronDown, X, type LucideIcon } from "lucide-react-native";
-import { useState, type ReactNode } from "react";
+import { Check, ChevronDown, X, type LucideIcon } from "lucide-react-native";
+import { createContext, use, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import {
-  Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
+  Alert, BackHandler, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -37,15 +37,103 @@ export function Txt({ kind = "body", color = "foreground", bold, amount, lines, 
 }
 
 // ---- layout ----
+type ViewRef = ComponentRef<typeof View>;
+interface Menu {
+  options: { label: string; picked: boolean; pick: () => void }[];
+}
+interface Around {
+  /** Scrolls until something is fully in view. */
+  reveal: (view: ViewRef | null) => void;
+  /** Drops a list down right under a field, over the page. */
+  drop: (field: ViewRef | null, menu: Menu) => void;
+}
+/** The page or sheet around a field. */
+export const AroundContext = createContext<Around | null>(null);
+
+const OPTION = 48;
+const MENU_WIDTH = 180;
+
+function RevealScroll({ children, fill, contentContainerStyle }: { children: ReactNode; fill?: boolean; contentContainerStyle: StyleProp<ViewStyle> }) {
+  const c = useColors();
+  const frame = useRef<ViewRef>(null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const offset = useRef(0);
+  const [menu, setMenu] = useState<(Menu & { box: ViewStyle; height: number }) | null>(null);
+  const reveal = (view: ViewRef | null) =>
+    view?.measureInWindow((_x, y, _w, h) =>
+      frame.current?.measureInWindow((_fx, top, _fw, height) => {
+        const hidden = y + h + space.lg - (top + height);
+        if (hidden > 0) scroll.current?.scrollTo({ y: offset.current + hidden, animated: true });
+      }),
+    );
+  const drop = (field: ViewRef | null, next: Menu) => {
+    Keyboard.dismiss();
+    field?.measureInWindow((x, y, w, h) =>
+      frame.current?.measureInWindow((left, top, width, height) => {
+        const above = y - top - space.sm;
+        const below = top + height - (y + h) - space.sm;
+        const wanted = Math.min(next.options.length * OPTION + 2 * space.xs + 2, 6.5 * OPTION);
+        const up = below < wanted && above > below; // not enough room under it
+        const wide = Math.max(w, MENU_WIDTH);
+        setMenu({
+          ...next,
+          height: Math.min(wanted, Math.max(above, below)),
+          box: { width: wide, left: Math.min(x - left, width - wide - space.sm), ...(up ? { bottom: top + height - y + space.xs } : { top: y + h - top + space.xs }) },
+        });
+      }),
+    );
+  };
+  useEffect(() => {
+    if (!menu) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setMenu(null);
+      return true;
+    });
+    return () => sub.remove();
+  }, [menu]);
+  const at = menu ? menu.options.findIndex((o) => o.picked) : -1;
+  return (
+    <AroundContext value={{ reveal, drop }}>
+      <View ref={frame} collapsable={false} style={fill ? { flex: 1 } : { flexShrink: 1 }}>
+        <ScrollView ref={scroll} onScroll={(e) => { offset.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={32} contentContainerStyle={contentContainerStyle} keyboardShouldPersistTaps="handled">
+          {children}
+        </ScrollView>
+        {menu ? (
+          <>
+            <Pressable accessibilityLabel="Close the list" onPress={() => setMenu(null)} style={StyleSheet.absoluteFill} />
+            <View style={[s.menu, menu.box, { maxHeight: menu.height, backgroundColor: c.card, borderColor: c.input }]}>
+              <ScrollView contentOffset={{ x: 0, y: Math.max(0, at * OPTION - 2 * OPTION) }} contentContainerStyle={{ padding: space.xs }} keyboardShouldPersistTaps="handled">
+                {menu.options.map((o, i) => (
+                  <Pressable
+                    key={i}
+                    accessibilityRole="menuitem"
+                    accessibilityState={{ selected: o.picked }}
+                    onPress={() => {
+                      setMenu(null);
+                      o.pick();
+                    }}
+                    style={({ pressed }) => [s.option, (pressed || o.picked) && { backgroundColor: tint(c.primary, 0.12) }]}
+                  >
+                    <Txt bold={o.picked} lines={1} style={{ flex: 1 }}>{o.label}</Txt>
+                    {o.picked ? <Check size={18} color={c.primary} /> : null}
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+          </>
+        ) : null}
+      </View>
+    </AroundContext>
+  );
+}
+
 /** A scrolling page of cards. */
 export function Screen({ children }: { children: ReactNode }) {
   const c = useColors();
   const { bottom } = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.background }} behavior="padding" keyboardVerticalOffset={90}>
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: bottom + space.xl, gap: space.lg }} keyboardShouldPersistTaps="handled">
-        {children}
-      </ScrollView>
+      <RevealScroll fill contentContainerStyle={{ padding: space.lg, paddingBottom: bottom + space.xl, gap: space.lg }}>{children}</RevealScroll>
     </KeyboardAvoidingView>
   );
 }
@@ -157,9 +245,8 @@ export function Field({ label, style, ...props }: TextInputProps & { label?: str
     </View>
   );
 }
-export const AmountField = (props: TextInputProps & { label?: string }) => <Field keyboardType="decimal-pad" inputMode="decimal" placeholder="0" {...props} />;
 
-/** A field that opens a list from below. */
+/** A dropdown: the list opens right under the field. It needs a `Screen` or `Sheet` around it. */
 export function Select<T extends string | number>({ label, value, options, onChange, placeholder = "Choose" }: {
   label?: string;
   value: T | null;
@@ -168,32 +255,16 @@ export function Select<T extends string | number>({ label, value, options, onCha
   placeholder?: string;
 }) {
   const c = useColors();
-  const [open, setOpen] = useState(false);
+  const around = use(AroundContext);
+  const field = useRef<ViewRef>(null);
   const picked = options.find((o) => o.value === value);
   return (
     <View style={{ gap: space.xs, flexShrink: 1 }}>
       {label ? <Txt kind="small" color="mutedText">{label}</Txt> : null}
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label ?? placeholder}: ${picked?.label ?? "none"}`} onPress={() => setOpen(true)} style={[s.input, { backgroundColor: c.background, borderColor: c.input, flexDirection: "row", alignItems: "center", gap: 4 }]}>
+      <Pressable ref={field} accessibilityRole="button" accessibilityLabel={`${label ?? placeholder}: ${picked?.label ?? "none"}`} onPress={() => around?.drop(field.current, { options: options.map((o) => ({ label: o.label, picked: o.value === value, pick: () => onChange(o.value) })) })} style={[s.input, { backgroundColor: c.background, borderColor: c.input, flexDirection: "row", alignItems: "center", gap: 4 }]}>
         <Txt lines={1} color={picked ? "foreground" : "mutedText"} style={{ flex: 1 }}>{picked?.label ?? placeholder}</Txt>
         <ChevronDown size={16} color={c.mutedText} />
       </Pressable>
-      <Sheet open={open} onClose={() => setOpen(false)} title={label ?? placeholder}>
-        <View>
-          {options.map((o) => (
-            <Pressable
-              key={o.value}
-              accessibilityRole="button"
-              onPress={() => {
-                onChange(o.value);
-                setOpen(false);
-              }}
-              style={({ pressed }) => [s.option, (pressed || o.value === value) && { backgroundColor: tint(c.primary, 0.12) }]}
-            >
-              <Txt bold={o.value === value}>{o.label}</Txt>
-            </Pressable>
-          ))}
-        </View>
-      </Sheet>
     </View>
   );
 }
@@ -219,9 +290,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
             <Txt kind="title" lines={1} style={{ flex: 1 }}>{title}</Txt>
             <IconButton icon={X} label="Close" onPress={onClose} />
           </Between>
-          <ScrollView contentContainerStyle={{ padding: space.xl, paddingTop: space.sm, paddingBottom: bottom + space.xl, gap: space.lg }} keyboardShouldPersistTaps="handled">
-            {children}
-          </ScrollView>
+          <RevealScroll contentContainerStyle={{ padding: space.xl, paddingTop: space.sm, paddingBottom: bottom + space.xl, gap: space.lg }}>{children}</RevealScroll>
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -265,7 +334,8 @@ const s = StyleSheet.create({
   iconButton: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   chip: { minHeight: 40, paddingHorizontal: space.lg, borderRadius: radius.pill, justifyContent: "center" },
   input: { minHeight: 46, borderWidth: 1, borderRadius: radius.input, paddingHorizontal: space.md, fontSize: 16 },
-  option: { minHeight: 48, justifyContent: "center", paddingHorizontal: space.md, borderRadius: radius.input },
+  menu: { position: "absolute", borderWidth: 1, borderRadius: radius.input, overflow: "hidden", elevation: 6, boxShadow: "0 4px 16px #00000026" },
+  option: { height: 48, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.input },
   sheet: { maxHeight: "90%", borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet },
   fill: { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: 99 },
 });

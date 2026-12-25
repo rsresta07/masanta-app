@@ -5,7 +5,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { DateField } from "@/components/DateField";
-import { AmountField, Button, Card, Chips, confirm, Field, Problem, Screen, Select, Txt } from "@/components/ui";
+import { AmountField } from "@/components/AmountField";
+import { Button, Card, Chips, confirm, Field, Problem, Screen, Select, Txt } from "@/components/ui";
 import { localISO } from "@/core/bs";
 import type { Entry, EntryInput, EntryKind, Frequency } from "@/core/types";
 import { addEntries, deleteEntry, getEntry, updateEntry } from "@/data/entries";
@@ -114,7 +115,7 @@ function EntryForm({ entry, first = "expense" }: { entry: Entry | null; first?: 
         <Chips wrap options={TYPES} value={type} onChange={(t) => { setType(t); setCategory(""); setGoal(""); setOtherSaving(false); setError(""); }} />
       )}
       <Card>
-        <AmountField label={`Amount in ${currency}`} autoFocus={!entry} value={amount} onChangeText={setAmount} style={{ fontSize: 32, fontWeight: "700", minHeight: 64 }} />
+        <AmountField label={`Amount in ${currency}`} autoFocus={!entry} value={amount} onChangeText={setAmount} big />
         {kind === "transfer" ? (
           <>
             <Select label="From" value={account} options={options} onChange={setAccount} />

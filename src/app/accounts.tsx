@@ -2,9 +2,10 @@
 import { Pencil, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
-import { AmountField, Button, Card, confirm, Fact, Field, IconButton, Line, Problem, Row, Screen, Select, Sheet, Toggle, Txt } from "@/components/ui";
+import { AmountField } from "@/components/AmountField";
+import { Button, Card, confirm, Fact, Field, IconButton, Line, Problem, Row, Screen, Select, Sheet, Toggle, Txt } from "@/components/ui";
 import { pickCurrentMonth, type AccountBalance } from "@/core/types";
-import { addAccount, removeAccount, setAccountSavings, updateAccount } from "@/data/accounts";
+import { addAccount, removeAccount, setAccountHidden, setAccountSavings, updateAccount } from "@/data/accounts";
 import { followsCashew } from "@/data/cashewSync";
 import { BASE_CURRENCY, currencyOptions, formatMoney, heldIn, toNPR, totalInNPR } from "@/lib/currency";
 import { formatNPR, parseAmount } from "@/lib/format";
@@ -51,6 +52,13 @@ export default function Accounts() {
           <Button title="Add an account" icon={Plus} variant="secondary" onPress={() => setForm("new")} />
         )}
       </Card>
+      {month.accounts.length ? (
+        <Card title="Show on Home" note="Turned off, an account still counts and you can still pick it when you add something.">
+          {month.accounts.map((a) => (
+            <Toggle key={a.account} label={a.account} value={!a.hidden} onChange={(on) => setError(change((db) => void setAccountHidden(db, a.account, !on)))} />
+          ))}
+        </Card>
+      ) : null}
       <Txt kind="small" color="mutedText">Paying from savings still shows as spending. To move money between accounts, tap + and choose Transfer.</Txt>
       <Sheet open={form !== null} onClose={() => setForm(null)} title={form === "new" ? "Add an account" : "Edit account"}>
         {form ? <AccountForm key={form === "new" ? "" : form.account} account={form === "new" ? null : form} started={startedWith(month)} onDone={() => setForm(null)} /> : null}
@@ -85,7 +93,7 @@ function AccountForm({ account: old, started, onDone }: { account: AccountBalanc
   return (
     <>
       <Field label="Name" placeholder="Bank" value={name} onChangeText={setName} />
-      <AmountField label="In it now" keyboardType="numbers-and-punctuation" value={amount} onChangeText={setAmount} />
+      <AmountField label="In it now" signed value={amount} onChangeText={setAmount} />
       {old ? null : <Select label="Currency" value={currency} options={currencyOptions(rates).map((r) => ({ value: r, label: r }))} onChange={setCurrency} />}
       <Toggle label="Money to spend" value={!savings} onChange={(on) => setSavings(!on)} />
       {!savings && diff ? (

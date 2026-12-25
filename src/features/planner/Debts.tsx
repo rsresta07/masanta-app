@@ -1,7 +1,8 @@
 import { Pencil, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
-import { AmountField, Between, Button, Card, confirm, Fact, Field, IconButton, Problem, Row, Sheet, Txt } from "@/components/ui";
+import { AmountField } from "@/components/AmountField";
+import { Between, Button, Card, confirm, Fact, Field, IconButton, Problem, Row, Sheet, Txt } from "@/components/ui";
 import type { Debt } from "@/core/types";
 import { deleteDebt, listDebts, saveDebt } from "@/data/planner";
 import { simulatePayoff, type Strategy } from "@/lib/debt";

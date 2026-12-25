@@ -79,6 +79,8 @@ const STEPS = [
    CREATE TABLE goal_places (
      goal TEXT NOT NULL COLLATE NOCASE, account TEXT NOT NULL COLLATE NOCASE, amount REAL NOT NULL, PRIMARY KEY (goal, account)
    );`,
+  // Accounts the person left out of the row on Home. They still count and can be picked everywhere.
+  `ALTER TABLE account_prefs ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;`,
 ];
 
 export const STARTER_CATEGORIES: [name: string, icon: string, color: string, bucket: string][] = [

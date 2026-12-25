@@ -1,6 +1,6 @@
 import { Pressable, View } from "react-native";
 import { Row, Txt } from "@/components/ui";
-import { formatAbout } from "@/lib/format";
+import { formatNPR } from "@/lib/format";
 import { radius, space, useColors } from "@/theme";
 
 export type MonthView = "now" | "next";
@@ -29,7 +29,7 @@ export function MonthTiles({ view, onPick, now, next }: { view: MonthView; onPic
               style={{ flex: 1, borderRadius: radius.card, padding: space.lg, gap: 2, backgroundColor: on ? c.primary : c.card }}
             >
               <Txt kind="small" color={color} style={soft}>{t.label}</Txt>
-              <Txt amount color={color} lines={1} style={{ fontSize: 21 }}>{formatAbout(t.amount)}</Txt>
+              <Txt amount color={color} lines={1} style={{ fontSize: 18 }}>{formatNPR(t.amount)}</Txt>
               <Txt kind="small" color={color} style={soft}>{t.name}</Txt>
             </Pressable>
           );

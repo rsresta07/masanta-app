@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { Between, Card, Txt } from "@/components/ui";
 import type { BudgetPrediction } from "@/core/types";
-import { formatAbout } from "@/lib/format";
+import { formatNPR } from "@/lib/format";
 
 /** Past forecasts next to what was really spent, so it is clear how far to trust them. */
 export function TrackRecord({ pred }: { pred: BudgetPrediction }) {
@@ -18,8 +18,8 @@ export function TrackRecord({ pred }: { pred: BudgetPrediction }) {
               <Txt kind="small" color={off <= 20 ? "primary" : "mutedText"}>{off}% off</Txt>
             </View>
             <View style={{ alignItems: "flex-end" }}>
-              <Txt amount>{formatAbout(h.spent)}</Txt>
-              <Txt kind="small" color="mutedText">forecast {formatAbout(h.predicted!)}</Txt>
+              <Txt amount>{formatNPR(h.spent)}</Txt>
+              <Txt kind="small" color="mutedText">forecast {formatNPR(h.predicted!)}</Txt>
             </View>
           </Between>
         );

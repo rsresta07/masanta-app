@@ -12,7 +12,7 @@ import { UserError, type Db } from "./db";
 import { getRates } from "./rates";
 
 export const accountPrefs = (db: Db) =>
-  db.all<{ account: string; savings: number }>(`SELECT account, savings FROM account_prefs ORDER BY account`).map((p) => ({ account: p.account, savings: !!p.savings }));
+  db.all<{ account: string; savings: number; hidden: number }>(`SELECT account, savings, hidden FROM account_prefs ORDER BY account`).map((p) => ({ account: p.account, savings: !!p.savings, hidden: !!p.hidden }));
 
 /**
  * Remembers whether an account is savings or money to spend. Moves no money: only what the months show as
@@ -20,6 +20,10 @@ export const accountPrefs = (db: Db) =>
  */
 export const setAccountSavings = (db: Db, account: string, savings: boolean, keep = false) =>
   db.run(`INSERT INTO account_prefs (account, savings) VALUES (?, ?) ON CONFLICT (account) ${keep ? "DO NOTHING" : "DO UPDATE SET savings = excluded.savings"}`, account, savings ? 1 : 0);
+
+/** Leaves an account out of the row on Home, or brings it back. Nothing else changes: it still counts. */
+export const setAccountHidden = (db: Db, account: string, hidden: boolean) =>
+  db.run(`INSERT INTO account_prefs (account, hidden) VALUES (?, ?) ON CONFLICT (account) DO UPDATE SET hidden = excluded.hidden`, account, hidden ? 1 : 0);
 
 export interface AccountInput {
   account: string;
@@ -85,6 +89,7 @@ export function addAccount(db: Db, a: AccountInput, now: Date) {
       moveStart(db, m.id, a.savings || a.inStart ? npr : 0);
     }
     setAccountSavings(db, name, a.savings);
+    setAccountHidden(db, name, false);
   });
 }
 
@@ -110,6 +115,7 @@ export function updateAccount(db: Db, old: string, a: Omit<AccountInput, "curren
       }
     }
     if (name !== old) {
+      const hidden = accountPrefs(db).some((p) => p.hidden && p.account.toLowerCase() === old.toLowerCase());
       db.run(`UPDATE months SET source = '' WHERE id IN (SELECT month_id FROM month_accounts WHERE account = ?)`, old);
       db.run(`UPDATE month_accounts SET account = ? WHERE account = ?`, name, old);
       db.run(`UPDATE entries SET account = ? WHERE account = ? COLLATE NOCASE`, name, old);
@@ -117,6 +123,7 @@ export function updateAccount(db: Db, old: string, a: Omit<AccountInput, "curren
       db.run(`UPDATE goal_places SET account = ? WHERE account = ?`, name, old);
       db.run(`UPDATE recurring SET account = ? WHERE account = ? COLLATE NOCASE`, name, old);
       db.run(`DELETE FROM account_prefs WHERE account = ?`, old);
+      setAccountHidden(db, name, hidden);
     }
     setAccountSavings(db, name, a.savings);
   });

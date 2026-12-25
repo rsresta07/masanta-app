@@ -60,6 +60,7 @@ Binding rules for every agent working in this folder. The phone app: Expo SDK 58
 - **M-15** The backup file is a contract with the web app. Adding a field is fine; renaming or removing one needs root rule X-2.
 - **M-29** Automatic Cashew updates exist only here; the web app has no access to the phone's files. `source` on months and `external_id` on entries in a backup are written and read only by this app.
 - **M-33** Only here, not on the web: repeating entries (`data/repeats.ts`) and the page to add and edit accounts (`app/accounts.tsx`; the web does it in Settings).
+- **M-34** `hidden` in `account_prefs` only leaves an account out of the row on Home. Totals, forecasts and every picker (the entry form above all) keep it. The web app does not have it.
 - **M-16** The app never sends data anywhere. The only request is the exchange rate download in `data/rates.ts`, started by the person.
 
 ## 5. Commands
@@ -77,7 +78,7 @@ npm run apk               # builds dist/budget-predictor.apk, the app to install
 
 - **M-17** Install packages with `npx expo install <package>`, never plain `npm install <package>`: it picks the version that fits the SDK.
 - **M-18** Never edit `ios/` or `android/`. `npm run apk` makes `android/` from `app.json` and the packages, and git ignores it. Native settings live in `app.json`, native code in `modules/`. After changing either, build and install the app again.
-- **M-19** Done means typecheck, lint, tests and the bundle pass, and changed screens were looked at in light and dark at 390px wide. The browser preview (`npm run web`) is fine for layout, but the date picker, share menu, confirm dialogs, keyboard and vibration only exist on a phone: say when those were not tried.
+- **M-19** Done means typecheck, lint, tests and the bundle pass, and changed screens were looked at in light and dark at 390px wide. The browser preview (`npm run web`) is fine for layout, but the share menu, confirm dialogs, keyboard and vibration only exist on a phone: say when those were not tried.
 - **M-20** After changing `metro.config.js` or adding a `*.web.tsx` file, restart with `npx expo start --clear`.
 - **M-21** In the browser preview, move by tapping. A hard reload may fail because the old page still holds the database file.
 - **M-22** Pick files on the phone with `File.pickFileAsync()` from `expo-file-system`, never `expo-document-picker`: in Expo Go on Android the picker's copy fails with "Missing 'READ' permission". The picked file is the person's original: never delete, move or write to it.

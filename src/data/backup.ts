@@ -6,7 +6,7 @@ import { isDate, localISO } from "../core/bs";
 import { clean, round2 } from "../core/num";
 import type { AccountBalance, BudgetMonth, CategoryExpense, Debt, EntryKind, Frequency, IncomeItem } from "../core/types";
 import { normaliseCurrency } from "../lib/currency";
-import { accountPrefs, setAccountSavings } from "./accounts";
+import { accountPrefs, setAccountHidden, setAccountSavings } from "./accounts";
 import { UserError, type Db } from "./db";
 import { loadMonths, validBucket } from "./months";
 import { checkRule, loadRules } from "./recurring";
@@ -36,7 +36,7 @@ export interface BackupDoc {
   debts: Omit<Debt, "id">[];
   planned: { name: string; category: string; bucket: string; amount: number; month_start: string; paid_by?: string }[];
   /** Which accounts are savings; missing in older backups. */
-  account_prefs?: { account: string; savings: boolean }[];
+  account_prefs?: { account: string; savings: boolean; hidden?: boolean }[];
   goal_places?: { goal: string; account: string; amount: number }[];
   /** Lent and borrowed entries. Kept apart from `transactions`, whose kinds the web app checks. */
   loans?: EntryDoc[];
@@ -122,7 +122,11 @@ export function restoreBackup(db: Db, doc: BackupDoc, now: Date) {
     }
     for (const c of doc.categories) if (clean(c.name)) db.run(`INSERT OR IGNORE INTO categories (name, icon, color, bucket) VALUES (?, ?, ?, ?)`, clean(c.name), c.icon ?? "", c.color ?? "", validBucket(c.bucket) ? c.bucket : "");
     for (const g of doc.savings) if (clean(g.name)) db.run(`INSERT OR IGNORE INTO goals (name, type, target_amount, collected_total, remarks, target_date) VALUES (?, ?, ?, ?, ?, ?)`, clean(g.name), g.type || "Need", num(g.target_amount), num(g.collected_total), g.remarks ?? "", isDate(g.target_date ?? "") ? g.target_date! : "");
-    for (const p of doc.account_prefs ?? []) if (clean(p.account)) setAccountSavings(db, clean(p.account), !!p.savings, true);
+    for (const p of doc.account_prefs ?? []) {
+      if (!clean(p.account)) continue;
+      setAccountSavings(db, clean(p.account), !!p.savings, true);
+      if (p.hidden) setAccountHidden(db, clean(p.account), true);
+    }
     for (const p of doc.goal_places ?? []) if (clean(p.goal) && clean(p.account)) db.run(`INSERT OR IGNORE INTO goal_places (goal, account, amount) VALUES (?, ?, ?)`, clean(p.goal), clean(p.account), num(p.amount));
     for (const g of doc.goal_moves ?? []) if (clean(g.name) && isDate(g.month_start)) db.run(`INSERT INTO goal_moves (name, month_start, delta, kind) VALUES (?, ?, ?, ?)`, clean(g.name), g.month_start, num(g.delta), g.kind ?? "");
     for (const r of doc.recurring) {

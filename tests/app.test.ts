@@ -8,7 +8,7 @@ import { exportBackup, parseBackup, restoreBackup } from "../src/data/backup";
 import { importCashew, previewCashew, type CashewOptions } from "../src/data/cashewImport";
 import { changedMonths, lastExport, rememberImport, setAuto, updateFromCashew } from "../src/data/cashewSync";
 import { UserError, type Db } from "../src/data/db";
-import { addAccount, removeAccount, setAccountSavings, updateAccount } from "../src/data/accounts";
+import { addAccount, removeAccount, setAccountHidden, setAccountSavings, updateAccount } from "../src/data/accounts";
 import { addEntries, deleteEntry, getEntry, goalEntries, listEntries, listLoans, updateEntry } from "../src/data/entries";
 import { listGoals, moveGoalMoney, saveGoal } from "../src/data/goals";
 import { ensureMonths, loadMonths, updateMonth } from "../src/data/months";
@@ -253,6 +253,23 @@ test("accounts can be added, corrected, renamed and removed without inventing in
   const later = new Date(2026, 10, 25, 12);
   ensureMonths(db, later);
   assert.equal(startedWith(pickCurrentMonth(loadMonths(db, later))!), before);
+});
+
+test("an account left out of Home still counts, and stays so after a rename and a backup", () => {
+  const db = ready();
+  addAccount(db, { account: "RD", amount: 500, currency: "NPR", savings: true, inStart: true }, NOW);
+  const before = monthFigures(month(db));
+  const hidden = (d: Db) => month(d).accounts.filter((a) => a.hidden).map((a) => [a.account, a.savings]);
+  assert.deepEqual(hidden(db), []);
+  setAccountHidden(db, "rd", true);
+  assert.deepEqual(hidden(db), [["RD", true]], "it is still savings");
+  assert.deepEqual(monthFigures(month(db)), before);
+  updateAccount(db, "RD", { account: "Deposit", amount: 500, savings: true, inStart: true }, NOW);
+  const copy = freshDb();
+  restoreBackup(copy, parseBackup(JSON.stringify(exportBackup(db, NOW))), NOW);
+  assert.deepEqual(hidden(copy), [["Deposit", true]]);
+  setAccountHidden(copy, "Deposit", false);
+  assert.deepEqual(hidden(copy), []);
 });
 
 test("money lent is not spending, and can be given back in parts", () => {

@@ -78,6 +78,9 @@ export function monthOfDay(day: number): number {
   return bsMonth(year, i);
 }
 
+/** The day of its Nepali month: 25 Dec 2026 is the 10th of Poush. */
+export const dayOfMonth = (day: number) => day - monthRange(monthOfDay(day))[0] + 1;
+
 /** "Mangsir 2083" -> month number, or null. */
 export function parseLabel(label: string): number | null {
   const [name, year] = label.split(" ");

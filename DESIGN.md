@@ -5,7 +5,7 @@ How the phone app looks, reads and behaves. It is the same product as the web ap
 ## 1. Principles
 
 1. **The prediction comes first.** Home opens with what this month and next month will likely cost. Everything else is below it.
-2. **A guess looks like a guess.** Predictions are rounded and come with a range and how far off past ones were. Real amounts are exact.
+2. **A guess looks like a guess.** It says "likely" and comes with a range and how far off past ones were. No amount is rounded to whole rupees, so the figures on a screen always add up.
 3. **One thumb.** Main actions sit in the lower half. Nothing needs a hover, a long press or a hidden swipe.
 4. **Plain words.** Written for someone who has never used a budget app.
 
@@ -78,8 +78,10 @@ Use these from `src/components/` before making something new.
 | A group of things | `Card` with `title`, `note`, `right` |
 | Name on the left, amount on the right | `Fact` |
 | Pick one of a few | `Chips` |
-| Pick one of many | `Select` |
+| Pick one of many | `Select`: a dropdown right under the field, or above it when there is no room. Never a list from below |
 | Type text, an amount, a date | `Field`, `AmountField`, `DateField` |
+| Any number | `AmountField`, which opens our own number pad in the form, under the field, and does sums. It never covers the page. Put fields that share a line in one `PadRow`. Never the phone's number keyboard. `signed` where it may be below 0 |
+| A date | `DateField`: a Nepali calendar in the form, with the English day small. Never the phone's own calendar |
 | On or off | `Toggle` |
 | Short form | `Sheet` |
 | Something that can't be undone | `confirm`, with what happens in one sentence |
@@ -94,7 +96,9 @@ Use these from `src/components/` before making something new.
 
 ## 7. Amounts
 
-- Always through `formatNPR` (exact), `formatAbout` (predictions) or `formatMoney` (other currencies). They also show `NPR XXXX` when amounts are hidden.
+- Always through `formatNPR` or `formatMoney` (other currencies), with the decimals kept. `formatCompact` ("14.7k") is for chart axes only. They also show `NPR XXXX` when amounts are hidden.
+- What can be spent each day is two figures side by side, from the accounts and from the budget, each with what is left (`dailyParts`).
+- Home shows the accounts, empty ones too, in one row to swipe without a scrollbar. The person can leave some out on the Accounts page; the total and every account picker still have them.
 - Spending has no sign in lists. Income and money back get `+` and the primary color.
 - Spent and saved are separate everywhere. Savings are never called spending.
 

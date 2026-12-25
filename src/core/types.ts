@@ -19,6 +19,8 @@ export interface AccountBalance {
   currency: string;
   /** Kept apart from money to spend, by the person's choice. */
   savings?: boolean;
+  /** Left out of the row on Home, by the person's choice. It still counts. */
+  hidden?: boolean;
   /** What it held when the month began, if that is not what the month before ended with. */
   start_amount?: number | null;
   /** Goal money that is really in this account, on top of `amount`. Only for the current month. */

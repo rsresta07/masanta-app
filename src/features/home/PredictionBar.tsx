@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { formatAbout } from "@/lib/format";
+import { formatNPR } from "@/lib/format";
 import { tint, useColors } from "@/theme";
 
 /** Where a figure should land: the likely range, the best guess, what is already spent and the budget line. */
@@ -9,7 +9,7 @@ export function PredictionBar({ low, high, likely, spent = 0, limit = 0 }: { low
   const at = (v: number) => `${Math.min(100, Math.max(0, (v / max) * 100))}%` as const;
   const track = { position: "absolute", top: 4, height: 12, borderRadius: 6 } as const;
   return (
-    <View accessible accessibilityLabel={`Likely ${formatAbout(likely)}, between ${formatAbout(low)} and ${formatAbout(high)}`} style={{ height: 20 }}>
+    <View accessible accessibilityLabel={`Likely ${formatNPR(likely)}, between ${formatNPR(low)} and ${formatNPR(high)}`} style={{ height: 20 }}>
       <View style={[track, { left: 0, right: 0, backgroundColor: c.muted }]} />
       <View style={[track, { left: at(low), width: at(high - low), backgroundColor: tint(c.primary, 0.3) }]} />
       {spent > 0 ? <View style={[track, { left: 0, width: at(spent), backgroundColor: c.primary }]} /> : null}

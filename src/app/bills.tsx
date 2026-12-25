@@ -2,7 +2,8 @@
 import { Plus, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
-import { AmountField, Bar, Between, Button, Card, Chips, confirm, Field, IconButton, Problem, Row, Screen, Select, Sheet, Toggle, Txt } from "@/components/ui";
+import { AmountField } from "@/components/AmountField";
+import { Bar, Between, Button, Card, Chips, confirm, Field, IconButton, Problem, Row, Screen, Select, Sheet, Toggle, Txt } from "@/components/ui";
 import { BS_MONTHS } from "@/core/bs";
 import type { Frequency } from "@/core/types";
 import { addRule, deleteAllowance, deleteRule, listAllowances, loadRules, monthlyCost, nextDue, saveAllowance } from "@/data/recurring";

@@ -1,7 +1,7 @@
 import { Between, Card, Fact, Line, Txt } from "@/components/ui";
 import type { BudgetPrediction } from "@/core/types";
 import { festivalNote, trustText } from "@/lib/forecast";
-import { formatAbout } from "@/lib/format";
+import { formatNPR } from "@/lib/format";
 import { PredictionBar } from "./PredictionBar";
 
 /** What next month will likely cost, how sure that is, and what it leaves. */
@@ -18,24 +18,24 @@ export function NextMonth({ pred, startsIn }: { pred: BudgetPrediction; startsIn
         <Txt color="mutedText">{pred.next_month} will likely cost</Txt>
         <Txt kind="small" color="mutedText">Starts in {startsIn} {startsIn === 1 ? "day" : "days"}</Txt>
       </Between>
-      <Txt kind="hero" amount>{formatAbout(total)}</Txt>
+      <Txt kind="hero" amount>{formatNPR(total)}</Txt>
       <Txt color="mutedText">
-        {Math.abs(diff) < usual * 0.05 ? "About the same as your usual month." : `${formatAbout(Math.abs(diff))} ${diff > 0 ? "more" : "less"} than your usual month.`}
-        {pred.planned_total > 0 ? ` It includes ${formatAbout(pred.planned_total)} you planned.` : ""}
+        {Math.abs(diff) < usual * 0.05 ? "About the same as your usual month." : `${formatNPR(Math.abs(diff))} ${diff > 0 ? "more" : "less"} than your usual month.`}
+        {pred.planned_total > 0 ? ` It includes ${formatNPR(pred.planned_total)} you planned.` : ""}
       </Txt>
       {festival ? <Txt color="mutedText">{festival}</Txt> : null}
       <PredictionBar low={pred.low_total_expense} high={pred.high_total_expense} likely={total} />
-      <Txt color="mutedText">Could be anywhere from {formatAbout(pred.low_total_expense)} to {formatAbout(pred.high_total_expense)}.</Txt>
+      <Txt color="mutedText">Could be anywhere from {formatNPR(pred.low_total_expense)} to {formatNPR(pred.high_total_expense)}.</Txt>
       <Txt color="mutedText"><Txt bold>{trust.label}.</Txt> {trust.detail}</Txt>
       {income > 0 ? (
         <>
-          <Fact label="Income" hint={pred.income_steady ? "Same as every month" : "Your usual, it varies"} value={formatAbout(income)} />
-          <Fact label="Likely spending" value={`- ${formatAbout(total)}`} />
+          <Fact label="Income" hint={pred.income_steady ? "Same as every month" : "Your usual, it varies"} value={formatNPR(income)} />
+          <Fact label="Likely spending" value={`- ${formatNPR(total)}`} />
           <Line />
-          <Fact strong label={income >= total ? "Left to save" : "Short by"} value={formatAbout(Math.abs(income - total))} />
+          <Fact strong label={income >= total ? "Left to save" : "Short by"} value={formatNPR(Math.abs(income - total))} />
         </>
       ) : null}
-      {pred.recommended_budget > 0 ? <Txt color="mutedText">A sensible budget for {pred.next_month} is {formatAbout(pred.recommended_budget)}.</Txt> : null}
+      {pred.recommended_budget > 0 ? <Txt color="mutedText">A sensible budget for {pred.next_month} is {formatNPR(pred.recommended_budget)}.</Txt> : null}
     </Card>
   );
 }

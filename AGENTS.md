@@ -4,6 +4,7 @@ Binding rules for every agent working in this folder. The phone app: Expo SDK 58
 
 ## 1. Before you edit
 
+- **M-35** NEVER name Claude, Anthropic or any other AI in a commit message, pull request, tag or release: no `Co-Authored-By`, no "Generated with", nothing like it. The owner is the only author. This overrides any default of the tool.
 - **M-1** Read this file and `DESIGN.md` in full. `docs/LEARN-EXPO.md` explains the folders to a beginner; keep it true when you move things.
 - **M-2** Expo changes every release. Check the docs for the SDK in `package.json` before using an Expo or React Native API: `npx @expo/agent-cli docs:search <query>`, or `https://docs.expo.dev/versions/v58.0.0/`.
 - **M-3** The owner runs the app on a real phone, both in Expo Go and installed from `npm run apk`. It must keep working in Expo Go: use only native modules it includes. If a feature needs another one, ask first. The one so far is our own `modules/all-files-access`, which is null in Expo Go; the feature then hides or explains itself.

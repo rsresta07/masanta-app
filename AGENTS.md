@@ -30,7 +30,10 @@ Binding rules for every agent working in this folder. The phone app: Expo SDK 58
 ## 3. Data
 
 - **M-7** An entry changes its month, its account and its goal together. Only `data/entries.ts`, `data/goals.ts` and `data/planned.ts` do that, inside `db.tx`. Deleting must exactly undo adding.
-- **M-25** Money moved to savings or a goal is never spending. Keep it out of every list, chart, limit and filter of spending; its target and progress live on Goals. It still leaves the account, so "Left" subtracts it as its own line. A goal may have no target: show only what it holds.
+- **M-25** Money moved to savings or a goal is never spending. Keep it out of every list, chart, limit and filter of spending; its target and progress live on Goals. It still leaves the account, so "Left" subtracts it as its own line; below 0 it reads "Taken from savings". A goal may have no target: show only what it holds.
+- **M-30** Goal money sits on top of an account's `amount`; show an account with `heldIn` (`lib/currency.ts`). `goal_places` says which account holds it and only `data/goals.ts` changes it. Where it came from (`sourcesOf`) is read from the entries, never stored or guessed.
+- **M-31** Loans are entries of kind `lent` or `borrowed` with the person as the name, negative when given back. Never spending or income. What is open is on `app/loans.tsx`.
+- **M-32** Show only money that exists: income not entered yet never appears as a line or in what is left.
 - **M-26** An account can be savings or money to spend (`account_prefs`, `data/accounts.ts`). The choice moves no money. Read a month only through `startedWith` and `monthFigures` in `lib/money.ts`, never `starting_balance` or `closing_balance` directly, and add `set_aside_start` back when saving a typed start. An import only suggests savings accounts; the person's choice wins.
 - **M-27** Cashew updates by themselves (`data/cashewSync.ts`, `cashewFolder.ts`). The first import is always checked by the person; later ones reuse those choices and never ask. An automatic import may only refresh months with `source = 'cashew'`, must not bring back a goal, bill or limit deleted here, and must refuse an export with far fewer entries than before. A month changed here is left alone, and Home says so with a way back. Anything new that edits a month must clear `source`.
 - **M-28** While updates are on, `ensureMonths` adds no bills to a new month and marks it as Cashew's. Otherwise those bills would count as a change made here and stop the updates.
@@ -56,6 +59,7 @@ Binding rules for every agent working in this folder. The phone app: Expo SDK 58
 
 - **M-15** The backup file is a contract with the web app. Adding a field is fine; renaming or removing one needs root rule X-2.
 - **M-29** Automatic Cashew updates exist only here; the web app has no access to the phone's files. `source` on months and `external_id` on entries in a backup are written and read only by this app.
+- **M-33** Only here, not on the web: repeating entries (`data/repeats.ts`) and the page to add and edit accounts (`app/accounts.tsx`; the web does it in Settings).
 - **M-16** The app never sends data anywhere. The only request is the exchange rate download in `data/rates.ts`, started by the person.
 
 ## 5. Commands

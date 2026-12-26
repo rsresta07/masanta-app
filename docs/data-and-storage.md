@@ -45,6 +45,7 @@ screen
 | Setting | Holds |
 |---|---|
 | `theme`, `hide-amounts` | Look |
+| `app-lock`, `app-lock-after` | [App lock](./app-lock.md) |
 | `last-account`, `quick-lines` | The account used last, and lines kept for one tap |
 | `last-backup`, `backup-later` | When to remind about a backup |
 | `safety-copy` | Everything as it was before the last restore, erase or replacing import |
@@ -71,6 +72,7 @@ None of it may throw, or the app would close each time it is opened.
 
 - The app sends nothing about you. Its only request is for exchange rates, when you ask for them in Settings: Nepal Rastra Bank first, then open.er-api.com.
 - Android's own backup to a Google account is switched off (`allowBackup` in `app.json`).
+- The [app lock](./app-lock.md) keeps people out of the app, not out of the files.
 - The database is not encrypted by the app. It is in the app's private storage.
 - Removing the app removes the data. [Save backups](./backup.md).
 

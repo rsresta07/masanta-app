@@ -37,7 +37,13 @@
         }
       ],
       "expo-sqlite",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Masanta uses Face ID to unlock the app."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

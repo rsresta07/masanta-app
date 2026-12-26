@@ -25,7 +25,7 @@ const MORE: { href: Href & string; label: string; hint: string; icon: LucideIcon
   { href: "/bills", label: "Bills and limits", hint: "Rent, salary, category limits", icon: Repeat },
   { href: "/categories", label: "Categories", hint: "Icons, colors and types", icon: Tags },
   { href: "/import", label: "Import from Cashew", hint: "Bring what you already track", icon: FileUp },
-  { href: "/settings", label: "Settings", hint: "Theme, backup, exchange rates", icon: Settings },
+  { href: "/settings", label: "Settings", hint: "Theme, lock, backup, exchange rates", icon: Settings },
 ];
 
 export function NavBar() {

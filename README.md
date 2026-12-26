@@ -85,8 +85,10 @@ Before pushing: `npm run typecheck && npm run lint && npm test && npx expo-docto
 | [Entries, accounts and goals](./docs/entries-and-goals.md) | What an entry changes, repeating entries |
 | [Forecast](./docs/forecast.md) | Which file mirrors which in the API |
 | [Cashew updates](./docs/cashew-updates.md) | First import, and updating by itself |
+| [App lock](./docs/app-lock.md) | Fingerprint, face or PIN, and when it asks |
 | [Backup](./docs/backup.md) | Saving, restoring, undo |
 | [Build and share](./docs/build-and-share.md) | APK, signing, releases |
+| [Decision 1: lock, payment capture, notifications](./docs/adr/0001-lock-capture-notifications.md) | Why they work this way, and what is built |
 
 How to write these: [DOCS.md](./DOCS.md). Look and feel: [DESIGN.md](./DESIGN.md). Rules for changing the code: [AGENTS.md](./AGENTS.md).
 

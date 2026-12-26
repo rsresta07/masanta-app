@@ -9,6 +9,8 @@ import { useEffect } from "react";
 import { AppState, useColorScheme } from "react-native";
 import { EyeButton } from "@/components/EyeButton";
 import { NavBar } from "@/components/NavBar";
+import { LockCover } from "@/features/LockCover";
+import { cameBack, loadLock, wentAway } from "@/lock";
 import { loadPreferences, wakeUp } from "@/store";
 import { useColors } from "@/theme";
 
@@ -16,14 +18,22 @@ import { useColors } from "@/theme";
 export { Crash as ErrorBoundary } from "@/features/Crash";
 
 loadPreferences();
+loadLock();
 
 export default function RootLayout() {
   const c = useColors();
   const base = useColorScheme() === "dark" ? DarkTheme : DefaultTheme;
 
   useEffect(() => {
-    wakeUp();
-    const sub = AppState.addEventListener("change", (state) => state === "active" && wakeUp());
+    const front = () => {
+      cameBack();
+      wakeUp();
+    };
+    front();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") front();
+      else if (state === "background") wentAway();
+    });
     return () => sub.remove();
   }, []);
 
@@ -46,6 +56,7 @@ export default function RootLayout() {
         <Stack.Screen name="settings" options={{ title: "Settings" }} />
       </Stack>
       <NavBar />
+      <LockCover />
     </ThemeProvider>
   );
 }

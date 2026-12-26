@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { getDb } from "@/data/phoneDb";
 import { saveBackup } from "@/files";
+import { mayOpen } from "@/lock";
 import { radius, space, useColors } from "@/theme";
 
 // Plain parts only: the usual ones read the database, which may be what failed.
@@ -11,7 +12,7 @@ export function Crash({ error, retry }: { error: Error; retry: () => Promise<voi
   const [note, setNote] = useState("");
   const backUp = async () => {
     try {
-      await saveBackup(getDb());
+      if (await mayOpen()) await saveBackup(getDb()); // this page is outside the lock's cover
     } catch {
       setNote("The backup could not be made.");
     }

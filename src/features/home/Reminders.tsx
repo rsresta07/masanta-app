@@ -22,6 +22,19 @@ export function WaitingEntry() {
   );
 }
 
+/** The lock can't work without the phone's own, so it went off. The person should not find out by accident. */
+export function LockLost() {
+  const router = useRouter();
+  if (useSetting("app-lock") !== "lost") return null;
+  return (
+    <Card title="The app is no longer locked">
+      <Txt>The phone has no screen lock any more, and the app uses that one.</Txt>
+      <Button small variant="secondary" title="Open Settings" onPress={() => router.push("/settings")} />
+      <Button small variant="ghost" title="Leave it off" onPress={() => change((db) => void setSetting(db, "app-lock", ""))} />
+    </Card>
+  );
+}
+
 /** Below the prediction: it can wait. */
 export function BackupReminder() {
   const due = useData(backupDue);

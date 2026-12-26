@@ -1,4 +1,4 @@
-/** Look, backup, exchange rates and starting over. */
+/** Look, lock, backup, exchange rates and starting over. */
 import { useState } from "react";
 import { Button, Card, Chips, confirm, Problem, Screen, Txt } from "@/components/ui";
 import { parseBackup, restoreBackup } from "@/data/backup";
@@ -8,6 +8,7 @@ import { ensureMonths } from "@/data/months";
 import { getDb } from "@/data/phoneDb";
 import { ratesDate, refreshRates } from "@/data/rates";
 import { clearAll, getSetting } from "@/data/schema";
+import { LockCard } from "@/features/LockCard";
 import { pickFile, saveBackup } from "@/files";
 import { formatShortDate } from "@/lib/format";
 import { change, errorText, refresh, setTheme, useData, useSetting, wakeUp, type ThemeChoice } from "@/store";
@@ -92,6 +93,7 @@ export default function Settings() {
       {message ? <Txt bold color="primary">{message}</Txt> : null}
       <Problem text={error} />
       <Card title="Theme"><Chips options={THEMES} value={theme} onChange={setTheme} /></Card>
+      <LockCard />
       <Card title="Backup" note={`Your data lives on this phone. If the phone is lost or the app is removed, a backup file is the sure way back. ${lastBackup ? `Last saved ${formatShortDate(lastBackup)}.` : "None saved yet."}`}>
         <Button title="Save a backup" disabled={busy} onPress={() => void backUp()} />
         <Button title="Restore a backup" variant="secondary" disabled={busy} onPress={() => void restore()} />

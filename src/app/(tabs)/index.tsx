@@ -12,7 +12,7 @@ import { CategoryForecast } from "@/features/home/CategoryForecast";
 import { MonthTiles, type MonthView } from "@/features/home/MonthTiles";
 import { NextMonth } from "@/features/home/NextMonth";
 import { PlannedCosts } from "@/features/home/PlannedCosts";
-import { BackupReminder, WaitingEntry } from "@/features/home/Reminders";
+import { BackupReminder, LockLost, WaitingEntry } from "@/features/home/Reminders";
 import { ThisMonth } from "@/features/home/ThisMonth";
 import { TrackRecord } from "@/features/home/TrackRecord";
 import { EntryRow } from "@/features/EntryRow";
@@ -46,6 +46,7 @@ export default function Home() {
   return (
     <Screen>
       <CashewNote />
+      <LockLost />
       <WaitingEntry />
       {both ? (
         <MonthTiles view={shown} onPick={setView} now={{ name: outlook.month, amount: outlook.projected }} next={{ name: prediction.next_month, amount: prediction.predicted_total_expense }} />

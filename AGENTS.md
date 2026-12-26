@@ -66,6 +66,7 @@ Binding rules for every agent working in this folder. The phone app: Expo SDK 58
 - **M-29** Automatic Cashew updates exist only here; the web app has no access to the phone's files. `source` on months and `external_id` on entries in a backup are written and read only by this app.
 - **M-33** Only here, not on the web: repeating entries (`data/repeats.ts`) and the page to add and edit accounts (`app/accounts.tsx`; the web does it in Settings).
 - **M-34** `hidden` in `account_prefs` only leaves an account out of the row on Home. Totals, forecasts and every picker (the entry form above all) keep it. The web app does not have it.
+- **M-43** The app lock lives in `src/lock.ts`. Anything that shows or exports data outside `LockCover` (a crash page, a new kind of window) must call `mayOpen()` first. Never add a PIN of our own: a forgotten one loses data that exists nowhere else.
 - **M-16** The app never sends data anywhere. The only request is the exchange rate download in `data/rates.ts`, started by the person.
 
 ## 5. Commands

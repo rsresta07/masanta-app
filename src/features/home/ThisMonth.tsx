@@ -47,8 +47,8 @@ export function ThisMonth({ outlook: o, month }: { outlook: Outlook; month: Budg
 
       <Fact label="You started with" hint={counted.length > 3 ? `In ${counted.length} of ${month.accounts.length} accounts` : `In ${counted.map((a) => a.account).join(", ") || "no account"}`} value={formatNPR(startedWith(month))} />
       <View style={{ alignItems: "flex-start" }}><Button small variant="secondary" title="Choose which accounts count" onPress={() => router.push("/accounts")} /></View>
-      <Fact label="Income" value={formatNPR(o.income)} />
-      <Fact label="Spent so far" value={`- ${formatNPR(spent)}`} />
+      <Fact label="Income" value={formatNPR(o.income)} color="primary" />
+      <Fact label="Spent so far" value={`- ${formatNPR(spent)}`} color="destructive" />
       {saved > 0 ? <Fact label="Put into savings" value={`- ${formatNPR(saved)}`} /> : null}
       {saved < 0 ? <Fact label="Taken from savings" value={formatNPR(-saved)} /> : null}
       {lent > 0 ? <Fact label="Lent out" value={`- ${formatNPR(lent)}`} /> : null}

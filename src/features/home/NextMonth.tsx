@@ -29,8 +29,8 @@ export function NextMonth({ pred, startsIn }: { pred: BudgetPrediction; startsIn
       <Txt color="mutedText"><Txt bold>{trust.label}.</Txt> {trust.detail}</Txt>
       {income > 0 ? (
         <>
-          <Fact label="Income" hint={pred.income_steady ? "Same as every month" : "Your usual, it varies"} value={formatNPR(income)} />
-          <Fact label="Likely spending" value={`- ${formatNPR(total)}`} />
+          <Fact label="Income" hint={pred.income_steady ? "Same as every month" : "Your usual, it varies"} value={formatNPR(income)} color="primary" />
+          <Fact label="Likely spending" value={`- ${formatNPR(total)}`} color="destructive" />
           <Line />
           <Fact strong label={income >= total ? "Left to save" : "Short by"} value={formatNPR(Math.abs(income - total))} />
         </>

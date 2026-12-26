@@ -27,7 +27,7 @@ All colors live in `src/theme.ts`. Get them with `useColors()`; never write a he
 | `secondary` | `#e1eee5` | `#27312b` | Other buttons, chips not chosen |
 | `muted` | `#ebf0ec` | `#2a312d` | Bar tracks, pressed rows |
 | `warning` | `#8f5816` | `#efba64` | Might go wrong |
-| `destructive` | `#b72d29` | `#f97770` | Over the limit, delete, errors |
+| `destructive` | `#b72d29` | `#f97770` | Money spent, over the limit, delete, errors |
 | `chart1` to `chart3` | blue, orange, green | same, adjusted | Charts only |
 
 - Color never carries a meaning alone: a word or a sign says it too.
@@ -103,7 +103,7 @@ Use these from `src/components/` before making something new.
 - Always through `formatNPR` or `formatMoney` (other currencies), with the decimals kept. `formatCompact` ("14.7k") is for chart axes only. They also show `NPR XXXX` when amounts are hidden.
 - What can be spent each day is two figures side by side, from the accounts and from the budget, each with what is left (`dailyParts`).
 - Home shows the accounts, empty ones too, in one row to swipe without a scrollbar. The person can leave some out on the Accounts page; the total and every account picker still have them.
-- Spending has no sign in lists. Income and money back get `+` and the primary color.
+- In lists, money spent gets `-` and red (`destructive`); income and money back get `+` and green (`primary`). Transfers, savings and loans are neither: they stay grey. Totals called Income and Spent have the same colors; lists of categories, balances and guesses at the top of a card do not.
 - Spent and saved are separate everywhere. Savings are never called spending.
 
 ## 8. Words

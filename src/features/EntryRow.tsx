@@ -30,6 +30,8 @@ export function EntryRow({ entry: e, showDate, goalView, onOpen }: {
     e.note,
   ].filter(Boolean);
   const plus = goalView ? (saving ? e.amount > 0 : e.kind === "income" || e.kind === "borrowed") : e.kind === "borrowed" ? e.amount > 0 : e.kind === "income" || e.amount < 0;
+  // Moved, saved and lent money is still the person's, so it is neither green nor red. In a goal's own list it did go out.
+  const out = !plus && (goalView || !(transfer || saving || loan));
   return (
     <Pressable
       accessibilityRole="button"
@@ -47,7 +49,7 @@ export function EntryRow({ entry: e, showDate, goalView, onOpen }: {
         <Txt lines={1}>{e.name}</Txt>
         {details.length ? <Txt kind="small" color="mutedText" lines={1}>{details.join(" · ")}</Txt> : null}
       </View>
-      <Txt amount color={plus ? "primary" : transfer || saving || loan ? "mutedText" : "foreground"}>{plus ? "+" : ""}{formatNPR(Math.abs(e.amount))}</Txt>
+      <Txt amount color={plus ? "primary" : out ? "destructive" : "mutedText"}>{plus ? "+" : out ? "-" : ""}{formatNPR(Math.abs(e.amount))}</Txt>
     </Pressable>
   );
 }

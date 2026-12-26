@@ -37,7 +37,7 @@ export default function Bills() {
               <Txt lines={1}>{r.name}</Txt>
               <Txt kind="small" color="mutedText">{r.last_day ? "Entry added on the day · " : ""}{OFTEN.find((o) => o.value === r.frequency)?.label}{r.next ? ` · next ${formatShortDate(r.next)}` : ""}</Txt>
             </View>
-            <Txt amount color={r.kind === "income" ? "primary" : "foreground"}>{formatNPR(r.amount)}</Txt>
+            <Txt amount color={r.kind === "income" ? "primary" : "destructive"}>{r.kind === "income" ? "+" : "-"}{formatNPR(r.amount)}</Txt>
             <IconButton icon={Trash2} label={`Remove ${r.name}`} onPress={() => confirm(`Remove "${r.name}"?`, r.last_day ? "Entries already added stay. No new ones are made." : "Months it was already added to stay as they are.", "Remove", () => change((db) => deleteRule(db, r.id)))} />
           </Row>
         ))}

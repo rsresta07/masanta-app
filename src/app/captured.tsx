@@ -73,7 +73,7 @@ function Item({ t, onError, onDismiss }: { t: ToCheck; onError: (text: string) =
           <Txt bold lines={1}>{t.name || t.from}</Txt>
           <Txt kind="small" color="mutedText">{details.join(" · ")}</Txt>
         </View>
-        {t.amount !== null ? <Txt amount color={t.direction === "in" ? "primary" : "foreground"}>{t.direction === "in" ? "+" : ""}{formatNPR(t.amount)}</Txt> : null}
+        {t.amount !== null ? <Txt amount color={t.direction === "in" ? "primary" : "destructive"}>{t.direction === "in" ? "+" : "-"}{formatNPR(t.amount)}</Txt> : null}
       </Between>
       {/* The message holds amounts too. */}
       {t.text && !amountsHidden() ? <Txt kind="small" color="mutedText">{t.text}</Txt> : null}

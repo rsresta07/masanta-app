@@ -21,8 +21,8 @@ export function Year() {
       <Chips options={[{ value: "bs", label: "Calendar year" }, { value: "fiscal", label: "Fiscal year" }]} value={basis} onChange={(b) => { setBasis(b); setKey(null); }} />
       <Select value={y.key} options={years.map((v) => ({ value: v.key, label: v.label }))} onChange={setKey} />
       <Card title={y.label}>
-        <Fact label="Income" value={formatNPR(y.income)} />
-        <Fact label="Spent" value={formatNPR(y.spent)} />
+        <Fact label="Income" value={formatNPR(y.income)} color="primary" />
+        <Fact label="Spent" value={`- ${formatNPR(y.spent)}`} color="destructive" />
         <Fact label="Saved" value={formatNPR(y.saved)} />
         <Fact strong label="Left over" value={formatNPR(y.left)} />
         <Button small variant="secondary" title="Share as a spreadsheet (CSV)" onPress={() => void shareText(`budget-${y.label.replace("/", "-")}.csv`, yearToCSV(y), "text/csv").catch((e) => setError(errorText(e)))} />
@@ -42,7 +42,7 @@ export function Year() {
       <Card title="Biggest spending">
         {y.topCategories.filter((c) => c.bucket !== SAVINGS_BUCKET).slice(0, 10).map((c) => <Fact key={c.category + c.bucket} label={c.category} value={formatNPR(c.total)} />)}
       </Card>
-      {y.incomeSources.length ? <Card title="Income sources">{y.incomeSources.map((s) => <Fact key={s.source} label={s.source} value={formatNPR(s.total)} />)}</Card> : null}
+      {y.incomeSources.length ? <Card title="Income sources">{y.incomeSources.map((s) => <Fact key={s.source} label={s.source} value={formatNPR(s.total)} color="primary" />)}</Card> : null}
     </>
   );
 }

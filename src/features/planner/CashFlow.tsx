@@ -33,7 +33,7 @@ export function CashFlow() {
             <Txt kind="small" color="mutedText">{formatDay(e.date)}</Txt>
           </View>
           <View style={{ alignItems: "flex-end" }}>
-            <Txt amount color={e.kind === "income" ? "primary" : "foreground"}>{e.kind === "income" ? "+" : "-"} {formatNPR(e.amount)}</Txt>
+            <Txt amount color={e.kind === "income" ? "primary" : "destructive"}>{e.kind === "income" ? "+" : "-"} {formatNPR(e.amount)}</Txt>
             <Txt kind="small" color="mutedText">{formatNPR(e.balance)} left</Txt>
           </View>
         </Between>

@@ -21,8 +21,8 @@ export function MonthDetails({ month: m }: { month: BudgetMonth }) {
     <>
       <Card title={m.name} note={`${formatDateRange(m.start_date, m.end_date)}\n${formatDaysLeft(m.days_left, m.days)}`} right={<Button small variant="secondary" icon={Pencil} title="Edit" onPress={edit} />}>
         <Fact label="Started with" value={formatNPR(startedWith(m))} />
-        <Fact label="Income" value={formatNPR(m.total_net_income)} />
-        <Fact label="Spent" value={`- ${formatNPR(spent)}`} />
+        <Fact label="Income" value={formatNPR(m.total_net_income)} color="primary" />
+        <Fact label="Spent" value={`- ${formatNPR(spent)}`} color="destructive" />
         {saved < 0 ? <Fact label="Taken from savings" value={formatNPR(-saved)} /> : null}
         {saved > 0 ? <Fact label="Saved" hint="Not spent. See Goals" value={`- ${formatNPR(saved)}`} /> : null}
         {lent > 0 ? <Fact label="Lent out" hint="Not spent. See Lent and borrowed" value={`- ${formatNPR(lent)}`} /> : null}
@@ -60,7 +60,7 @@ export function MonthDetails({ month: m }: { month: BudgetMonth }) {
         )) : <Txt color="mutedText">Nothing spent yet.</Txt>}
       </Card>
 
-      {m.incomes.length ? <Card title="Income">{m.incomes.map((i) => <Fact key={i.source} label={i.source} value={formatNPR(i.amount)} />)}</Card> : null}
+      {m.incomes.length ? <Card title="Income">{m.incomes.map((i) => <Fact key={i.source} label={i.source} value={formatNPR(i.amount)} color="primary" />)}</Card> : null}
       <Card title="Accounts">
         {m.accounts.map((a) => <Fact key={a.account} label={a.account} hint={[a.savings && "Savings, not money to spend", a.in_goals && `${formatMoney(a.in_goals, a.currency)} of it is for goals`].filter(Boolean).join(". ") || undefined} value={formatMoney(heldIn(a), a.currency)} />)}
         {m.is_current ? <Button small variant="secondary" title="Choose or edit accounts" onPress={() => router.push("/accounts")} /> : null}

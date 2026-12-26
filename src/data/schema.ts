@@ -1,3 +1,4 @@
+import { setCalendar, type Calendar } from "../core/bs";
 import type { Db } from "./db";
 
 /**
@@ -138,3 +139,11 @@ export const setSetting = (db: Db, key: string, value: string) =>
   db.run(`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value`, key, value);
 /** Whether spending comes from payment notifications. Here because the months and the bills both ask. */
 export const isCaptureOn = (db: Db) => getSetting(db, "capture") === "1";
+
+/** Makes the calendar follow the stored choice. Call at start, and after anything that may have been undone. */
+export const loadCalendar = (db: Db) => setCalendar(getSetting(db, "calendar") === "english" ? "english" : "nepali");
+/** Stores the choice only. To move the months along with it: `changeCalendar` in `data/calendar.ts`. */
+export function saveCalendar(db: Db, cal: Calendar) {
+  setSetting(db, "calendar", cal === "english" ? cal : "");
+  setCalendar(cal);
+}

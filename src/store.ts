@@ -16,7 +16,7 @@ import { waitForBills } from "./data/captured";
 import { ensureMonths } from "./data/months";
 import { getDb } from "./data/phoneDb";
 import { addDue } from "./data/repeats";
-import { getSetting, setSetting } from "./data/schema";
+import { getSetting, loadCalendar, setSetting } from "./data/schema";
 import { getWorkspace } from "./data/workspace";
 import { setAmountsHidden } from "./lib/privacy";
 
@@ -63,6 +63,7 @@ export function change(work: (db: Db, now: Date) => void): string {
     const db = getDb();
     db.tx(() => work(db, new Date()));
   } catch (e) {
+    loadCalendar(getDb()); // the stored choice was rolled back, so the one in memory has to follow
     return errorText(e);
   }
   refresh();
@@ -114,6 +115,7 @@ export function setHidden(hidden: boolean) {
 /** Called once, before the first screen is drawn. */
 export function loadPreferences() {
   const db = getDb();
+  loadCalendar(db);
   setAmountsHidden(getSetting(db, "hide-amounts") === "1");
   applyTheme(getSetting(db, "theme"));
   shown = state();

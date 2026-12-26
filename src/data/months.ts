@@ -1,4 +1,4 @@
-/** Nepali months: created on their own, carrying balances over. Port of `cmd/month_sync.go`. */
+/** The months of the chosen calendar: created on their own, carrying balances over. Port of `cmd/month_sync.go`. */
 import { localDay, monthLabel, monthOfDay, monthRange, toDay, toISO } from "../core/bs";
 import { clean, round2, sum } from "../core/num";
 import { SAVINGS } from "../core/predict";

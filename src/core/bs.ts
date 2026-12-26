@@ -1,14 +1,31 @@
 /**
- * The Nepali (Bikram Sambat) calendar. Port of `bs/` in masanta-api.
+ * The months a budget runs by. The Nepali (Bikram Sambat) calendar is a port of `bs/` in masanta-api; English
+ * months exist only in this app so far.
  *
  * Two simple ideas keep it small:
  *  - a DAY is a whole number (days since 1 Jan 1970), so adding a day is just +1;
  *  - a MONTH is a whole number (year * 12 + index), so the next month is just +1.
+ *
+ * A month number means nothing without its calendar. Every function takes the person's choice (`calendar()`)
+ * unless it is told another one, so nothing else in the app needs to know which it is.
  */
+export type Calendar = "nepali" | "english";
+let chosen: Calendar = "nepali";
+export const calendar = () => chosen;
+/** Only for `loadCalendar` in `data/schema.ts`, which keeps it the same as the stored choice. */
+export const setCalendar = (c: Calendar) => {
+  chosen = c;
+};
+
 export const BS_MONTHS = [
   "Baisakh", "Jestha", "Ashadh", "Shrawan", "Bhadra", "Ashwin",
   "Kartik", "Mangsir", "Poush", "Magh", "Falgun", "Chaitra",
 ];
+const ENGLISH_MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+export const monthNames = (cal: Calendar = chosen) => (cal === "english" ? ENGLISH_MONTHS : BS_MONTHS);
 
 const FIRST = 2078;
 const LAST = 2089;
@@ -55,20 +72,29 @@ function yearStart(year: number): number {
 export const bsMonth = (year: number, index: number) => year * 12 + index;
 export const bsYear = (m: number) => Math.floor(m / 12);
 export const bsIndex = (m: number) => ((m % 12) + 12) % 12;
-export const monthDays = (m: number) => lengths(bsYear(m))[bsIndex(m)];
-export const monthLabel = (m: number) => `${BS_MONTHS[bsIndex(m)]} ${bsYear(m)}`;
+export const monthLabel = (m: number, cal: Calendar = chosen) => `${monthNames(cal)[bsIndex(m)]} ${bsYear(m)}`;
 
 /** First and last day of a month, both inside it. */
-export function monthRange(m: number): [number, number] {
+export function monthRange(m: number, cal: Calendar = chosen): [number, number] {
+  if (cal === "english") {
+    const first = (n: number) => Date.UTC(bsYear(n), bsIndex(n), 1) / 86_400_000;
+    return [first(m), first(m + 1) - 1];
+  }
   let start = yearStart(bsYear(m));
   const l = lengths(bsYear(m));
   for (let i = 0; i < bsIndex(m); i++) start += l[i];
   return [start, start + l[bsIndex(m)] - 1];
 }
+export function monthDays(m: number, cal: Calendar = chosen): number {
+  const [first, last] = monthRange(m, cal);
+  return last - first + 1;
+}
 
-/** The Nepali month a day falls in. */
-export function monthOfDay(day: number): number {
-  let year = new Date(day * 86_400_000).getUTCFullYear() + 55;
+/** The month a day falls in. */
+export function monthOfDay(day: number, cal: Calendar = chosen): number {
+  const date = new Date(day * 86_400_000);
+  if (cal === "english") return bsMonth(date.getUTCFullYear(), date.getUTCMonth());
+  let year = date.getUTCFullYear() + 55;
   while (yearStart(year + 1) <= day) year++;
   while (yearStart(year) > day) year--;
   let start = yearStart(year);
@@ -78,13 +104,13 @@ export function monthOfDay(day: number): number {
   return bsMonth(year, i);
 }
 
-/** The day of its Nepali month: 25 Dec 2026 is the 10th of Poush. */
-export const dayOfMonth = (day: number) => day - monthRange(monthOfDay(day))[0] + 1;
+/** The day of its month: 25 Dec 2026 is the 10th of Poush. */
+export const dayOfMonth = (day: number, cal: Calendar = chosen) => day - monthRange(monthOfDay(day, cal), cal)[0] + 1;
 
 /** "Mangsir 2083" -> month number, or null. */
-export function parseLabel(label: string): number | null {
+export function parseLabel(label: string, cal: Calendar = chosen): number | null {
   const [name, year] = label.split(" ");
-  const i = BS_MONTHS.indexOf(name);
+  const i = monthNames(cal).findIndex((n) => n.toLowerCase() === name.toLowerCase());
   return i < 0 || !/^\d{4}$/.test(year ?? "") ? null : bsMonth(Number(year), i);
 }
 
@@ -108,7 +134,8 @@ const TIHAR_DAYS = 5;
 
 /** Share (0 to 1) of the year's Dashain and Tihar days in this month, and what to call them. */
 export function festivalOf(m: number): { share: number; name: string } {
-  const days = FESTIVALS[bsYear(m)];
+  // In autumn the Nepali year is 57 ahead of the English one.
+  const days = FESTIVALS[chosen === "english" ? bsYear(m) + 57 : bsYear(m)];
   if (!days) return { share: 0, name: "" };
   const [start, end] = monthRange(m);
   const within = (first: number, n: number) => Math.max(0, Math.min(end, first + n - 1) - Math.max(start, first) + 1);

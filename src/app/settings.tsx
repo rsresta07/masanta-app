@@ -1,4 +1,4 @@
-/** Look, lock, backup, exchange rates and starting over. */
+/** Look, months, lock, backup, exchange rates and starting over. */
 import { useState } from "react";
 import { Button, Card, Chips, confirm, Problem, Screen, Txt } from "@/components/ui";
 import { parseBackup, restoreBackup } from "@/data/backup";
@@ -9,6 +9,7 @@ import { ensureMonths } from "@/data/months";
 import { getDb } from "@/data/phoneDb";
 import { ratesDate, refreshRates } from "@/data/rates";
 import { clearAll, getSetting } from "@/data/schema";
+import { CalendarCard } from "@/features/CalendarCard";
 import { LockCard } from "@/features/LockCard";
 import { NoticesCard } from "@/features/NoticesCard";
 import { SourceCard } from "@/features/SourceCard";
@@ -66,7 +67,7 @@ export default function Settings() {
       });
     });
   const undo = () =>
-    confirm("Go back to how it was?", "Your data returns to just before the last replace, restore or erase. What you added since then is lost.", "Go back", () =>
+    confirm("Go back to how it was?", "Your data returns to just before the last replace, restore, erase or change of months. What you added since then is lost.", "Go back", () =>
       finish(
         change((db, now) => {
           restoreBackup(db, parseBackup(getSetting(db, "safety-copy")), now);
@@ -97,6 +98,7 @@ export default function Settings() {
       {message ? <Txt bold color="primary">{message}</Txt> : null}
       <Problem text={error} />
       <Card title="Theme"><Chips options={THEMES} value={theme} onChange={setTheme} /></Card>
+      <CalendarCard onDone={(text) => finish("", text)} />
       <SourceCard />
       <LockCard />
       <NoticesCard />
@@ -104,7 +106,7 @@ export default function Settings() {
         <Button title="Save a backup" disabled={busy} onPress={() => void backUp()} />
         <Button title="Restore a backup" variant="secondary" disabled={busy} onPress={() => void restore()} />
         <Txt kind="small" color="mutedText">Backups from the web app work here too, and the other way round.</Txt>
-        {canUndo ? <Button title="Undo the last replace or erase" variant="ghost" onPress={undo} /> : null}
+        {canUndo ? <Button title="Undo the last big change" variant="ghost" onPress={undo} /> : null}
       </Card>
       <Card title="Exchange rates" note={rates ? `From ${formatShortDate(rates)}` : "Only needed for accounts in another currency."}>
         <Button

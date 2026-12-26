@@ -24,7 +24,7 @@ An entry can also be typed as one line, such as `coffee 150 #fun esewa`, and kep
 **Entries that repeat** (only in this app)
 
 1. *Repeats* on the add screen saves the entry and a rule that starts on its date.
-2. Each time the app opens, the ones that came due are added on their own days, by the Nepali calendar.
+2. Each time the app opens, the ones that came due are added on their own days, by the [chosen calendar](./months.md).
 3. If one can't be added, for example without an exchange rate, the reason is shown and the app tries again next time.
 4. They wait while Cashew updates are on, because Cashew then says what was paid.
 5. Transfers, loans and entries that use a goal can't repeat.

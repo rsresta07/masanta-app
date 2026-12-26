@@ -1,8 +1,8 @@
-/** A date field with a Nepali calendar. Like the number pad it opens in the form, under the field. */
+/** A date field with a calendar of the chosen months, and the day in the other calendar small. Like the number pad it opens in the form, under the field. */
 import { Check, ChevronLeft, ChevronRight } from "./icons";
 import { use, useRef, useState, type ComponentRef } from "react";
 import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
-import { bsYear, dayOfMonth, isDate, localDay, monthDays, monthLabel, monthOfDay, monthRange, toDay, toISO, weekday } from "@/core/bs";
+import { bsYear, calendar, dayOfMonth, isDate, localDay, monthDays, monthLabel, monthOfDay, monthRange, toDay, toISO, weekday } from "@/core/bs";
 import { formatDay, formatShortDate } from "@/lib/format";
 import { radius, space, tint, useColors } from "@/theme";
 import { AroundContext, Between, Button, IconButton, Txt } from "./ui";
@@ -18,15 +18,15 @@ export function DateField({ label, value, onChange, optional }: { label: string;
       <Txt kind="small" color="mutedText">{label}</Txt>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${day === null ? "none" : `${nepali(day)}, ${formatDay(value)}`}`}
+        accessibilityLabel={`${label}: ${day === null ? "none" : `${inWords(day)}, ${formatDay(value)}`}`}
         accessibilityState={{ expanded: open }}
         onPress={() => { Keyboard.dismiss(); setOpen(!open); }}
         style={[s.field, { borderColor: open ? c.primary : c.input, backgroundColor: c.background }]}
       >
         {day === null ? <Txt color="mutedText">No date</Txt> : (
           <>
-            <Txt lines={1} style={{ flex: 1 }}>{nepali(day)}</Txt>
-            <Txt kind="small" color="mutedText">{formatDay(value)}</Txt>
+            <Txt lines={1} style={{ flex: 1 }}>{inWords(day)}</Txt>
+            <Txt kind="small" color="mutedText">{calendar() === "english" ? inWords(day, "nepali") : formatDay(value)}</Txt>
           </>
         )}
       </Pressable>
@@ -36,9 +36,9 @@ export function DateField({ label, value, onChange, optional }: { label: string;
   );
 }
 
-const nepali = (day: number) => `${dayOfMonth(day)} ${monthLabel(monthOfDay(day))}`;
+const inWords = (day: number, cal = calendar()) => `${dayOfMonth(day, cal)} ${monthLabel(monthOfDay(day, cal), cal)}`;
 
-/** One Nepali month. The small number in each square is the English day. */
+/** One month. The small number in each square is the day in the other calendar. */
 function Calendar({ picked, onPick }: { picked: number | null; onPick: (day: number) => void }) {
   const c = useColors();
   const around = use(AroundContext);
@@ -48,6 +48,7 @@ function Calendar({ picked, onPick }: { picked: number | null; onPick: (day: num
   const [first, last] = monthRange(month);
   const blanks = weekday(first);
   const cells = Array.from({ length: Math.ceil((blanks + monthDays(month)) / 7) * 7 }, (_, i) => first + i - blanks);
+  const other = calendar() === "english" ? "nepali" : "english";
   const weeks = Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
   return (
     <View ref={box} onLayout={() => around?.reveal(box.current)} style={{ gap: space.xs, paddingTop: space.xs }}>
@@ -55,7 +56,7 @@ function Calendar({ picked, onPick }: { picked: number | null; onPick: (day: num
         <IconButton icon={ChevronLeft} label="Earlier month" color="foreground" onPress={() => setMonth(month - 1)} />
         <View style={{ alignItems: "center", flex: 1 }}>
           <Txt bold>{monthLabel(month)}</Txt>
-          <Txt kind="small" color="mutedText">{formatShortDate(toISO(first))} to {formatShortDate(toISO(last))}</Txt>
+          <Txt kind="small" color="mutedText">{other === "english" ? `${formatShortDate(toISO(first))} to ${formatShortDate(toISO(last))}` : `${inWords(first, other)} to ${inWords(last, other)}`}</Txt>
         </View>
         <IconButton icon={ChevronRight} label="Later month" color="foreground" onPress={() => setMonth(month + 1)} />
       </Between>
@@ -73,18 +74,18 @@ function Calendar({ picked, onPick }: { picked: number | null; onPick: (day: num
                 key={d}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
-                accessibilityLabel={`${nepali(d)}, ${formatShortDate(toISO(d))}${d === today ? ", today" : ""}`}
+                accessibilityLabel={`${inWords(d)}, ${formatShortDate(toISO(d))}${d === today ? ", today" : ""}`}
                 onPress={() => onPick(d)}
                 style={({ pressed }) => [s.day, { backgroundColor: on ? c.primary : pressed ? tint(c.primary, 0.12) : undefined, borderColor: d === today ? c.primary : "transparent" }]}
               >
                 <Text maxFontSizeMultiplier={1.2} style={{ fontSize: 16, fontWeight: "600", color }}>{dayOfMonth(d)}</Text>
-                <Text maxFontSizeMultiplier={1.2} style={{ fontSize: 10, color: on ? c.onPrimary : c.mutedText }}>{new Date(d * 86_400_000).getUTCDate()}</Text>
+                <Text maxFontSizeMultiplier={1.2} style={{ fontSize: 10, color: on ? c.onPrimary : c.mutedText }}>{dayOfMonth(d, other)}</Text>
               </Pressable>
             );
           })}
         </View>
       ))}
-      <Button small variant="ghost" icon={Check} title={`Today, ${nepali(today).replace(` ${bsYear(monthOfDay(today))}`, "")}`} onPress={() => onPick(today)} />
+      <Button small variant="ghost" icon={Check} title={`Today, ${inWords(today).replace(` ${bsYear(monthOfDay(today))}`, "")}`} onPress={() => onPick(today)} />
     </View>
   );
 }

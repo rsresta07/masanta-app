@@ -1,6 +1,6 @@
 # masanta-app
 
-**Masanta** is a budget app for Nepali months. It shows what this month will likely cost, what next month will, and how much you can still spend. *Masanta* (मसान्त) means the end of the month.
+**Masanta** is a budget app for Nepali months, or English ones if you prefer. It shows what this month will likely cost, what next month will, and how much you can still spend. *Masanta* (मसान्त) means the end of the month.
 
 This is the phone app, made with Expo and React Native. It works offline, with no login, and keeps its data on the phone ([privacy](./docs/data-and-storage.md#4-privacy)). There is also a [website](https://github.com/rsresta07/masanta-ui) with its own [API](https://github.com/rsresta07/masanta-api); this app never calls either.
 
@@ -86,6 +86,7 @@ Before pushing: `npm run typecheck && npm run lint && npm test && npx expo-docto
 | [Data and storage](./docs/data-and-storage.md) | The database, reading and changing it, what happens when the app opens |
 | [Screens](./docs/screens.md) | Every screen, and where its parts are |
 | [Entries, accounts and goals](./docs/entries-and-goals.md) | What an entry changes, repeating entries |
+| [Nepali or English months](./docs/months.md) | The choice, and what happens to old months when it changes |
 | [Forecast](./docs/forecast.md) | Which file mirrors which in the API |
 | [Cashew updates](./docs/cashew-updates.md) | First import, and updating by itself |
 | [App lock](./docs/app-lock.md) | Fingerprint, face or PIN, and when it asks |

@@ -15,7 +15,7 @@ How it works, step by step: [Forecast (Backend)](https://github.com/rsresta07/ma
 | [core/forecasters.ts](../src/core/forecasters.ts) | `xlsx/forecast.go` | A method per category, range, replay |
 | [core/season.ts](../src/core/season.ts) | `xlsx/season.go` | Dashain, Tihar, time of year |
 | [core/income.ts](../src/core/income.ts) | `xlsx/income.go` | Regular pay |
-| [core/bs.ts](../src/core/bs.ts) | `bs/` | Nepali calendar |
+| [core/bs.ts](../src/core/bs.ts) | `bs/` | Nepali calendar. [English months](./months.md) are only here |
 
 Same data must give the same numbers. Change the Go side first, then this one, then compare. [core/num.ts](../src/core/num.ts) rounds the way Go does, because JavaScript rounds halves below zero differently.
 

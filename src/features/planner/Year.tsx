@@ -1,24 +1,25 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { Between, Button, Card, Chips, Fact, Problem, Select, Txt } from "@/components/ui";
+import { calendar } from "@/core/bs";
 import { shareText } from "@/files";
 import { formatNPR } from "@/lib/format";
 import { SAVINGS_BUCKET } from "@/lib/money";
 import { summariseYears, yearToCSV, type YearBasis } from "@/lib/year";
 import { errorText, useWorkspace } from "@/store";
 
-/** A whole year: Baisakh to Chaitra, or Nepal's fiscal year from Shrawan to Ashadh. */
+/** A whole year of the chosen calendar. With Nepali months also Nepal's fiscal year, from Shrawan to Ashadh. */
 export function Year() {
   const { months } = useWorkspace();
   const [basis, setBasis] = useState<YearBasis>("bs");
   const [key, setKey] = useState<number | null>(null);
   const [error, setError] = useState("");
-  const years = summariseYears(months, basis);
+  const years = summariseYears(months, calendar() === "nepali" ? basis : "bs");
   const y = years.find((v) => v.key === key) ?? years[0];
   if (!y) return null;
   return (
     <>
-      <Chips options={[{ value: "bs", label: "Calendar year" }, { value: "fiscal", label: "Fiscal year" }]} value={basis} onChange={(b) => { setBasis(b); setKey(null); }} />
+      {calendar() === "nepali" ? <Chips options={[{ value: "bs", label: "Calendar year" }, { value: "fiscal", label: "Fiscal year" }]} value={basis} onChange={(b) => { setBasis(b); setKey(null); }} /> : null}
       <Select value={y.key} options={years.map((v) => ({ value: v.key, label: v.label }))} onChange={setKey} />
       <Card title={y.label}>
         <Fact label="Income" value={formatNPR(y.income)} color="primary" />

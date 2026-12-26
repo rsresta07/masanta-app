@@ -26,7 +26,7 @@ screen
 
 | Table | Holds |
 |---|---|
-| `months` | One Nepali month: dates, start, income, budget, percentages, `lent`, `source` |
+| `months` | One month, [Nepali or English](./months.md): dates, start, income, budget, percentages, `lent`, `source` |
 | `month_incomes`, `month_expenses` | Income by source, spending by category |
 | `month_accounts` | Balance per account; `start_amount` when the month did not begin with what the last one ended with |
 | `entries` | Every entry; `external_id` is its id in Cashew |
@@ -46,11 +46,12 @@ screen
 | Setting | Holds |
 |---|---|
 | `theme`, `hide-amounts` | Look |
+| `calendar` | `english`, or empty for [Nepali months](./months.md) |
 | `app-lock`, `app-lock-after` | [App lock](./app-lock.md) |
 | `notices`, `notices-off`, `notices-said` | [Notifications](./notifications.md) |
 | `last-account`, `quick-lines` | The account used last, and lines kept for one tap |
 | `last-backup`, `backup-later` | When to remind about a backup |
-| `safety-copy` | Everything as it was before the last restore, erase or replacing import |
+| `safety-copy` | Everything as it was before the last restore, erase, replacing import or change of months |
 | `due-problem` | Why a repeating entry could not be added |
 | `rates-date` | How old the exchange rates are |
 | `capture`, `capture-since`, `capture-sources`, `bills-checked`, `bills-until` | [Payment capture](./payment-capture.md) |

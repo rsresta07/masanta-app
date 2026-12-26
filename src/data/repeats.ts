@@ -10,7 +10,7 @@ import { getRates } from "./rates";
 import { checkRule, dueDays, loadRules } from "./recurring";
 import { getSetting, isCaptureOn, setSetting } from "./schema";
 
-/** Saves an entry and repeats it from its own date on, by the Nepali calendar. */
+/** Saves an entry and repeats it from its own date on, by the chosen calendar. */
 export function addRepeating(db: Db, input: EntryInput, frequency: Frequency, rates: Rates) {
   const e = checkEntry(input);
   if ((e.kind !== "expense" && e.kind !== "income") || e.amount < 0) throw new UserError("Only spending, income and savings can repeat.");

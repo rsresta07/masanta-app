@@ -12,7 +12,7 @@ API side, with every field: [Backup and export](https://github.com/rsresta07/mas
 
 **Restore** replaces everything on the phone, all or nothing. Broken parts are skipped and counted.
 
-**Undo:** before a restore, an erase, or a Cashew import that replaces months, the app keeps a copy of everything. *Undo the last replace or erase* brings it back. There is one copy, inside the app, so it does not survive removing the app.
+**Undo:** before a restore, an erase, a change between Nepali and English months, or a Cashew import that replaces months, the app keeps a copy of everything. *Undo the last big change* brings it back. There is one copy, inside the app, so it does not survive removing the app.
 
 **Reminder:** Home reminds you when the last backup is 30 days old and there are 20 entries or more. Not while Cashew updates are on, because Cashew has the same data.
 
@@ -23,6 +23,7 @@ API side, with every field: [Backup and export](https://github.com/rsresta07/mas
 | Key | Holds |
 |---|---|
 | `goal_moves` | Every movement of the goals |
+| `calendar` | `english` when the months are [English ones](./months.md). Missing for Nepali. Restoring follows it |
 | `cashew` | The choices made at the Cashew import |
 | `source` on a month, `external_id` on an entry | What came from Cashew |
 | `hidden` in `account_prefs` | Accounts not shown on Home |
@@ -35,6 +36,7 @@ The website skips these, so they are lost when a file goes phone, website, phone
 
 ## 3. Current Scope & Limitations
 
+- The website can't use a backup with English months yet.
 - The app can't merge a backup into what is there; the website can.
 - The file is not encrypted.
 - Nothing is saved automatically.

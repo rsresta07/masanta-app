@@ -47,7 +47,7 @@ masanta-app/
     ├── theme.ts        Colors, spacing, corners
     ├── store.ts        How screens read and change data
     ├── data/           The database: save, change, delete, import, backup
-    ├── core/           The maths: Nepali calendar and the forecast
+    ├── core/           The maths: calendars and the forecast
     ├── lib/            Small helpers: formatting money, currencies
     ├── files.ts        Picking and sharing files
     └── cashewFolder.ts Finding new Cashew exports in Downloads

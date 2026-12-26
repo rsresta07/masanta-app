@@ -24,7 +24,7 @@ export default function Months() {
           <Button
             title="Add month"
             variant="secondary"
-            disabled={add === null}
+            disabled={add === null || !missing.includes(add)}
             onPress={() => {
               setError(change((db) => createMonth(db, add!)));
               setAdd(null);

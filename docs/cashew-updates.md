@@ -12,7 +12,7 @@ API side, for how a file is understood: [Imports](https://github.com/rsresta07/m
 Cashew ── export ──> Downloads/cashew*.sql
                           │
 src/cashewFolder.ts       finds and reads the newest one
-src/core/cashew.ts        turns it into Nepali months
+src/core/cashew.ts        turns it into months
 src/data/cashewSync.ts    brings it in with the choices made before
 src/data/cashewImport.ts  writes it
 ```

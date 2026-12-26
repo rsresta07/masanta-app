@@ -17,7 +17,7 @@ export const NOTICE_GROUPS = [
   { key: "bills", label: "Bills", hint: "Two days before, and on the day" },
   { key: "limits", label: "Budget and limits", hint: "When 80% is used, and when all of it is" },
   { key: "quiet", label: "Nothing added", hint: "After 3 days, and after 7" },
-  { key: "month", label: "End of the month", hint: "The last two days of the Nepali month" },
+  { key: "month", label: "End of the month", hint: "Its last two days" },
   { key: "backup", label: "Backup", hint: "A month after the last one" },
 ] as const;
 export type NoticeGroup = (typeof NOTICE_GROUPS)[number]["key"];

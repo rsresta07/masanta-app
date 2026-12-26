@@ -173,7 +173,7 @@ function EntryForm({ entry, payment, first = "expense" }: { entry: Entry | null;
         {!entry && !payment && !loan && type !== "transfer" ? (
           <>
             <Select label="Repeats" value={repeat} options={REPEATS} onChange={setRepeat} />
-            {repeat ? <Txt kind="small" color="mutedText">{checked ? "It waits under Payments to check" : "A new entry is added by itself"} each time it is due{repeat === "weekly" ? "" : ", on the same day of the Nepali month"}. Stop it under Bills and limits.</Txt> : null}
+            {repeat ? <Txt kind="small" color="mutedText">{checked ? "It waits under Payments to check" : "A new entry is added by itself"} each time it is due{repeat === "weekly" ? "" : ", on the same day of the month"}. Stop it under Bills and limits.</Txt> : null}
           </>
         ) : null}
         {loan ? null : <Field label="Title (optional)" value={name} onChangeText={setName} placeholder={category || "Lunch"} />}

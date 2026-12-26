@@ -10,12 +10,13 @@ import { rememberImport, type ExportMark } from "@/data/cashewSync";
 import { importCashew, previewCashew, type CashewOptions, type CashewPreview } from "@/data/cashewImport";
 import { UserError } from "@/data/db";
 import { getDb, withForeignDb } from "@/data/phoneDb";
+import { getSetting } from "@/data/schema";
 import { BucketPicker } from "@/features/BucketPicker";
 import { pickFile } from "@/files";
 import { AccountToggles } from "@/features/AccountToggles";
 import { CashewUpdates } from "@/features/CashewUpdates";
 import { formatNPR, formatShortDate } from "@/lib/format";
-import { change, errorText } from "@/store";
+import { change, errorText, useSetting } from "@/store";
 
 const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 const FIRST = 8;
@@ -23,7 +24,8 @@ type Found = Omit<ExportMark, "at"> | null;
 
 export default function Import() {
   const router = useRouter();
-  const [read, setRead] = useState<{ data: CashewResult; preview: CashewPreview; file: Found } | null>(null);
+  const [read, setRead] = useState<{ data: CashewResult; preview: CashewPreview; file: Found; calendar: string } | null>(null);
+  const calendar = useSetting("calendar");
   const [result, setResult] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -35,7 +37,7 @@ export default function Import() {
       const got = await get();
       if (!got) return;
       if (!got.data.months.length) throw new UserError("This Cashew backup has no paid transactions to import.");
-      setRead({ ...got, preview: previewCashew(getDb(), got.data) });
+      setRead({ ...got, calendar: getSetting(getDb(), "calendar"), preview: previewCashew(getDb(), got.data) });
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -53,6 +55,9 @@ export default function Import() {
       if (!file) throw new UserError("There is no Cashew export in Downloads yet. Export the data file in Cashew, then try again.");
       return { data: await readExport(file, new Date()), file };
     });
+
+  // The months were read for the calendar chosen then; Settings can be opened from here in between.
+  if (read && read.calendar !== calendar) setRead(null);
 
   if (result) {
     return (

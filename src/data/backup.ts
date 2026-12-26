@@ -2,7 +2,7 @@
  * The JSON backup. Same format as the web app's export, so a file made there opens here and the other way
  * round. Port of `cmd/export.go` and `cmd/restore.go`.
  */
-import { isDate, localDay, localISO, toDay } from "../core/bs";
+import { calendar, isDate, localDay, localISO, parseLabel, toDay, type Calendar } from "../core/bs";
 import { clean, round2 } from "../core/num";
 import type { AccountBalance, BudgetMonth, CategoryExpense, Debt, EntryKind, Frequency, IncomeItem } from "../core/types";
 import { normaliseCurrency } from "../lib/currency";
@@ -11,7 +11,7 @@ import { cashewMemory, restoreCashewMemory, type CashewMemory } from "./cashewMe
 import { UserError, type Db } from "./db";
 import { loadMonths, validBucket } from "./months";
 import { checkRule, loadRules } from "./recurring";
-import { clearAll, getSetting } from "./schema";
+import { clearAll, getSetting, saveCalendar } from "./schema";
 
 type MonthDoc = Pick<BudgetMonth, "name" | "start_date" | "end_date" | "starting_balance" | "total_net_income" | "budget" | "goal_fundamentals_pct" | "goal_fun_pct" | "goal_future_pct" | "incomes" | "expenses" | "accounts"> & {
   /** 'cashew' while Cashew keeps it up to date. Only written by this app, like `external_id`; the web app ignores both. */
@@ -27,6 +27,8 @@ interface EntryDoc {
 }
 export interface BackupDoc {
   exported_at: string;
+  /** The calendar its months follow. Left out for Nepali months, the only ones the web app knows. */
+  calendar?: Calendar;
   months: MonthDoc[];
   transactions: EntryDoc[];
   categories: { name: string; icon: string; color: string; bucket: string }[];
@@ -57,6 +59,7 @@ export function exportBackup(db: Db, now: Date): BackupDoc {
   const isLoan = (e: { kind: string }) => e.kind === "lent" || e.kind === "borrowed";
   return {
     exported_at: now.toISOString(),
+    ...(calendar() === "english" ? { calendar: "english" as const } : {}),
     months: loadMonths(db, now).reverse().map(({ id, days: _d, days_left: _l, is_current: _c, closing_balance: _b, set_aside: _s, set_aside_start: _t, ...m }) => ({
       ...m,
       ...(m.lent ? { starting_balance: round2(m.starting_balance - m.lent) } : {}),
@@ -110,21 +113,24 @@ export function parseBackup(text: string): BackupDoc {
   }
   if (!doc || typeof doc !== "object" || (!Array.isArray(doc.months) && !Array.isArray(doc.transactions))) throw new UserError("This is not a backup from Masanta.");
   const list = <T>(v: T[] | null | undefined): T[] => (Array.isArray(v) ? v : []);
+  // The field may be lost on the way, for example through the web app; the names still tell.
+  const english = doc.calendar === "english" || list(doc.months).some((m) => parseLabel(String(m?.name ?? ""), "english") !== null);
   return {
-    exported_at: String(doc.exported_at ?? ""), months: list(doc.months), transactions: list(doc.transactions), categories: list(doc.categories), savings: list(doc.savings),
+    exported_at: String(doc.exported_at ?? ""), ...(english ? { calendar: "english" as const } : {}), months: list(doc.months), transactions: list(doc.transactions), categories: list(doc.categories), savings: list(doc.savings),
     recurring: list(doc.recurring), allowances: list(doc.allowances), tags: list(doc.tags), debts: list(doc.debts), planned: list(doc.planned), loans: list(doc.loans), goal_places: list(doc.goal_places), goal_moves: list(doc.goal_moves), account_prefs: list(doc.account_prefs), cashew: doc.cashew ?? null,
   };
 }
 
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? round2(Number(v)) : 0);
 
-/** Replaces everything on the phone with the backup. All or nothing. */
+/** Replaces everything on the phone with the backup, and follows its calendar. All or nothing. */
 export function restoreBackup(db: Db, doc: BackupDoc, now: Date) {
   let skipped = 0;
   let months = 0;
   let entries = 0;
   db.tx(() => {
     clearAll(db, false);
+    saveCalendar(db, doc.calendar ?? "nepali");
     for (const m of doc.months) {
       if (!clean(m.name) || !isDate(m.start_date) || !isDate(m.end_date)) {
         skipped++;

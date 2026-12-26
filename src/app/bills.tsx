@@ -4,7 +4,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { AmountField } from "@/components/AmountField";
 import { Bar, Between, Button, Card, Chips, confirm, Field, IconButton, Problem, Row, Screen, Select, Sheet, Toggle, Txt } from "@/components/ui";
-import { BS_MONTHS } from "@/core/bs";
+import { calendar, monthNames } from "@/core/bs";
 import type { Frequency } from "@/core/types";
 import { addRule, deleteAllowance, deleteRule, listAllowances, loadRules, monthlyCost, nextDue, saveAllowance } from "@/data/recurring";
 import { BucketPicker } from "@/features/BucketPicker";
@@ -93,9 +93,9 @@ function RuleForm({ onDone }: { onDone: () => void }) {
       {frequency === "weekly" ? (
         <Select label="Every" value={weekday} options={WEEKDAYS.map((label, value) => ({ value, label }))} onChange={setWeekday} />
       ) : (
-        <AmountField label="Day of the Nepali month" value={day} onChangeText={setDay} />
+        <AmountField label={calendar() === "nepali" ? "Day of the Nepali month" : "Day of the month"} value={day} onChangeText={setDay} />
       )}
-      {frequency === "quarterly" || frequency === "yearly" ? <Select label="First due in" value={month} options={BS_MONTHS.map((label, i) => ({ value: i + 1, label }))} onChange={setMonth} /> : null}
+      {frequency === "quarterly" || frequency === "yearly" ? <Select label="First due in" value={month} options={monthNames().map((label, i) => ({ value: i + 1, label }))} onChange={setMonth} /> : null}
       <Txt kind="small" color="mutedText">{checked ? "On each day it is due, it waits under Payments to check, so it is not counted twice." : "It is added to this month now, and to every new month it is due in."}</Txt>
       <Problem text={error} />
       <Button title="Add" onPress={save} />

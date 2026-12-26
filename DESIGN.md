@@ -85,7 +85,7 @@ Use these from `src/components/` before making something new.
 | Pick one of many | `Select`: a dropdown right under the field, or above it when there is no room. Never a list from below |
 | Type text, an amount, a date | `Field`, `AmountField`, `DateField` |
 | Any number | `AmountField`, which opens our own number pad in the form, under the field, and does sums. It never covers the page. Put fields that share a line in one `PadRow`. Never the phone's number keyboard. `signed` where it may be below 0 |
-| A date | `DateField`: a Nepali calendar in the form, with the English day small. Never the phone's own calendar |
+| A date | `DateField`: a calendar of the chosen months in the form, with the day in the other calendar small. Never the phone's own calendar |
 | On or off | `Toggle` |
 | Short form | `Sheet` |
 | Something that can't be undone | `confirm`, with what happens in one sentence |

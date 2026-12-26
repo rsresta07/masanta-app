@@ -27,7 +27,7 @@ export interface AccountBalance {
   in_goals?: number;
 }
 
-/** One Nepali month: the "sheet" every total is read from. */
+/** One month: the "sheet" every total is read from. */
 export interface BudgetMonth {
   id: number;
   name: string;
@@ -176,9 +176,9 @@ export interface RecurringItem {
   bucket: string;
   amount: number;
   frequency: Frequency;
-  /** Weekday (0 = Sunday) when weekly, otherwise the day of the Nepali month. */
+  /** Weekday (0 = Sunday) when weekly, otherwise the day of the month. */
   due_day: number;
-  /** Nepali month (1 = Baisakh) a quarterly or yearly item first falls due. */
+  /** Month (1 = Baisakh, or January) a quarterly or yearly item first falls due. */
   due_month: number;
   /** Only for an entry that repeats: what each new entry gets, and the day the last one was added for. */
   category?: string;

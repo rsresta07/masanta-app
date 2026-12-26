@@ -16,7 +16,7 @@ Binding rules for every agent working in this folder. The phone app: Expo SDK 58
 |---|---|---|
 | `src/core/` | Calendar, forecast, Cashew reader. Plain calculations | `core`, `lib`, `data/db` types |
 | `src/data/` | Everything that reads or writes SQLite | `core`, `lib`, `data` |
-| `src/lib/` | Formatting and small calculations, shared with the web app | `core/types`, `lib` |
+| `src/lib/` | Formatting and small calculations, shared with the web app | `core/types`, `core/bs`, `lib` |
 | `src/files.ts`, `src/cashewFolder.ts` | Files in and out: the picker, sharing, saving a backup, and finding Cashew's exports in Downloads |
 | `src/capture.ts`, `src/notices.ts`, `src/lock.ts` | The phone's side of payment capture, notifications and the lock | `data`, `lib`, `modules`; the last two also `store` | `data`, `core`, `modules` |
 | `modules/` | Our own native code (Kotlin), one folder per module | nothing of ours |
@@ -71,6 +71,7 @@ Binding rules for every agent working in this folder. The phone app: Expo SDK 58
 - **M-44** Notifications are planned in `data/notices.ts` and handed to the phone in `src/notices.ts`. Never put an amount in one. Import the parts of `expo-notifications` one by one from its `build/` folder, never from the package itself: that also starts its push service.
 - **M-45** One source of spending at a time: change it only with `setSpendingSource` (`data/captured.ts`), never by writing `cashew-auto` or `capture`. Nothing captured counts before the person adds it, and an unclear amount stays empty, never guessed.
 - **M-46** `PaymentListener.kt` must drop everything that is not from a chosen app or sender before storing it, and login codes always. Never log a message. A new wording for `core/payment.ts` comes with a test whose names, numbers and amounts are made up.
+- **M-47** Months can be Nepali or English (`docs/months.md`), only here so far. Never assume which: use `core/bs.ts`, `monthNames()` and `calendar()`, and never write "Nepali month" in a text everyone sees. A month number means nothing in the other calendar, so never keep one in the database or in state across a change. Only `changeCalendar` changes the choice, and `restoreBackup`, which follows the file. A new column that holds a month start, a due day or an amount per month must be moved in `data/calendar.ts` too, with a test that totals, accounts and goals stay equal.
 - **M-16** The app never sends data anywhere. The only request is the exchange rate download in `data/rates.ts`, started by the person.
 
 ## 5. Commands

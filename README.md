@@ -104,7 +104,7 @@ This makes `dist/masanta.apk`. The first time takes a while; later ones are quic
 2. Android asks whether that app may install other apps. Allow it.
 3. The installed app has its own data, separate from Expo Go. Save a backup in Expo Go first and restore it in the new app, or import from Cashew again.
 
-Installing a newer APK over it keeps your data. **Removing the app deletes it.**
+**Updating:** open the newer APK and press Update. Do not remove the old app first: that deletes your data.
 
 ## Share it with others
 
@@ -113,7 +113,7 @@ Installing a newer APK over it keeps your data. **Removing the app deletes it.**
 3. `npm run apk`. It uses your key by itself.
 4. On GitHub: Releases, Draft a new release, a tag such as `v1.1.0`, and attach `dist/masanta.apk`. Share the link of the release.
 
-The app was called Budget Predictor before. Phones see Masanta as a new app: save a backup in the old one, install Masanta, restore the backup, and only then remove the old one.
+Only once: the app was called Budget Predictor before, and phones see Masanta as a new app. So save a backup in the old one, install Masanta, restore the backup, and only then remove the old one.
 
 An iPhone needs a paid Apple Developer account and can't read another app's exports.
 

@@ -70,7 +70,7 @@ None of it may throw, or the app would close each time it is opened.
 ## 4. Privacy
 
 - The app sends nothing about you. Its only request is for exchange rates, when you ask for them in Settings: Nepal Rastra Bank first, then open.er-api.com.
-- Android's own backup is allowed (`allowBackup`, Expo's default). When someone has it on, Android may copy the database to their Google account.
+- Android's own backup to a Google account is switched off (`allowBackup` in `app.json`).
 - The database is not encrypted by the app. It is in the app's private storage.
 - Removing the app removes the data. [Save backups](./backup.md).
 

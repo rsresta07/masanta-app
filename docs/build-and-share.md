@@ -38,8 +38,16 @@ It needs JDK 17 and the Android SDK.
 ## 3. Signing
 
 - `npm run signing-key` makes your private key, once. **Back that folder up and never share or commit it.**
-- Android only updates an app when the new version is signed with the same key. If the key is lost, everyone must remove the app, and its data with it.
-- Without your key the script uses the public test key. That is fine for your own phone, not for sharing.
+- The build stops when that key is missing or is a different one. It compares the key's public fingerprint, `release_key` in the build script.
+- `TEST_KEY=1 npm run apk` signs with the public test key, for trying things out. Such an APK can't update the real app.
+
+**A new APK installs as an update and keeps the data** when all three hold:
+
+| | Kept right by |
+|---|---|
+| Same id, `com.masanta.app` | Never change `package` in `app.json` |
+| Same signing key | The check above. If the key is lost, everyone must remove the app, and its data with it |
+| `versionCode` not lower than the installed one | Raise it for every version you share |
 
 ---
 

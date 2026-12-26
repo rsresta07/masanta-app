@@ -104,8 +104,11 @@ export function deleteGoal(db: Db, name: string) {
   });
 }
 
-/** Moves NPR between an account and a goal: the account, the goal and the month sheet change together. */
-export function moveGoalMoney(db: Db, req: { goal: string; account: string; amount: number; toGoal: boolean }, rates: Rates, now: Date) {
+/**
+ * Moves NPR between an account and a goal: the account, the goal and the month sheet change together.
+ * `keepIn` is the account that holds the goal's money, or held it when it comes back; without it, `account`.
+ */
+export function moveGoalMoney(db: Db, req: { goal: string; account: string; amount: number; toGoal: boolean; keepIn?: string }, rates: Rates, now: Date) {
   const amount = round2(req.amount);
   if (!(amount > 0)) throw new UserError("Enter an amount greater than 0.");
   db.tx(() => {
@@ -121,6 +124,6 @@ export function moveGoalMoney(db: Db, req: { goal: string; account: string; amou
     if (req.toGoal && inAccount > acc.amount + 0.004) throw new UserError(`${acc.account} holds only ${formatMoney(acc.amount, acc.currency)}.`);
     if (!req.toGoal && amount > goal.collected_total + 0.004) throw new UserError(`${goal.name} holds only ${formatMoney(goal.collected_total)}.`);
     // An entry like any other, so the goal's history shows it. Out of the goal is below 0, not income.
-    insertEntry(db, { kind: "expense", category: goal.name, name: "", amount: req.toGoal ? amount : -amount, date: localISO(now), account: acc.account, to_account: "", bucket: SAVINGS, note: "", goal: "" }, rates);
+    insertEntry(db, { kind: "expense", category: goal.name, name: "", amount: req.toGoal ? amount : -amount, date: localISO(now), account: acc.account, to_account: req.keepIn ?? "", bucket: SAVINGS, note: "", goal: "" }, rates);
   });
 }

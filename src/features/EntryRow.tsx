@@ -24,6 +24,7 @@ export function EntryRow({ entry: e, showDate, goalView, onOpen }: {
     showDate && formatDay(e.date),
     transfer ? (e.account && e.to_account ? `${e.account} to ${e.to_account}` : e.account || e.to_account) : loan || (e.name !== e.category && !(goalView && saving) && e.category),
     !transfer && e.account && (saving ? (e.amount < 0 ? `to ${e.account}` : `from ${e.account}`) : e.account),
+    saving && e.to_account && (e.amount < 0 ? `out of ${e.to_account}` : `kept in ${e.to_account}`),
     saving && !goalView && (e.amount < 0 ? "taken from savings" : "moved to savings"),
     !goalView && e.goal && `${e.kind === "income" ? "to" : "from"} ${e.goal}`,
     !e.linked && (loan ? "settled" : "not counted"),

@@ -15,6 +15,7 @@ export function addRepeating(db: Db, input: EntryInput, frequency: Frequency, ra
   const e = checkEntry(input);
   if ((e.kind !== "expense" && e.kind !== "income") || e.amount < 0) throw new UserError("Only spending, income and savings can repeat.");
   if (e.goal) throw new UserError("An entry that uses a goal can't repeat. Choose Just once, or No goal.");
+  if (e.kind === "expense" && e.to_account) throw new UserError("Money kept in another account can't repeat. Choose Just once, or keep it in the same account.");
   const day = toDay(e.date);
   const m = monthOfDay(day);
   const it = checkRule({

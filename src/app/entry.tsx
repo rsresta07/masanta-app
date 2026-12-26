@@ -84,22 +84,27 @@ function EntryForm({ entry, payment, first = "expense" }: { entry: Entry | null;
   const [date, setDate] = useState(from?.date ?? localISO(new Date()));
   const [accountPick, setAccount] = useState<string | null>(entry ? entry.account : from?.account || null);
   const [toPick, setTo] = useState(entry?.to_account ?? "");
+  const [keepPick, setKeep] = useState(entry?.bucket === SAVINGS_BUCKET ? entry.to_account : ""); // "" is the same account
   const [error, setError] = useState("");
 
   const accounts = monthForDate(months, date, localISO(new Date()))?.accounts ?? [];
   const has = (a: string) => accounts.some((x) => x.account === a);
   const account = accountPick ?? (has(lastAccount) ? lastAccount : kind === "transfer" ? (accounts[0]?.account ?? "") : "");
   const to = toPick || (accounts.find((a) => a.account !== account)?.account ?? "");
+  // Also when the goal is gone since, so that a change of the note loses nothing.
+  const named = goals.some((g) => g.name.toLowerCase() === category.toLowerCase()) || (!!entry?.to_account && category === entry.category);
+  const canKeep = type === "saving" && named && accounts.length > 0;
+  const keep = canKeep && keepPick !== account ? keepPick : "";
   const options = accounts.map((a) => ({ value: a.account, label: `${a.account} (${formatMoney(a.amount, a.currency)})` }));
   const currency = kind === "transfer" ? normaliseCurrency(accounts.find((a) => a.account === account)?.currency) : "NPR";
 
   const save = () => {
     const value = parseAmount(amount);
-    const input: EntryInput = { kind, category, name, amount: back ? -value : value, date, account, to_account: to, bucket: type === "saving" ? SAVINGS_BUCKET : bucket, note, goal: type === "transfer" || type === "saving" ? "" : goal };
+    const input: EntryInput = { kind, category, name, amount: back ? -value : value, date, account, to_account: type === "saving" ? keep : to, bucket: type === "saving" ? SAVINGS_BUCKET : bucket, note, goal: type === "transfer" || type === "saving" ? "" : goal };
     const problem = change((db) => {
       if (entry) return updateEntry(db, entry.id, input, rates);
       if (payment) return void addChecked(db, payment, [input], rates);
-      if (repeat && !loan && type !== "transfer") addRepeating(db, input, repeat, rates);
+      if (repeat && !loan && !keep && type !== "transfer") addRepeating(db, input, repeat, rates);
       else addEntries(db, [input], rates);
       setSetting(db, "last-account", account);
       addDue(db, new Date()); // a first date in the past may already be due again
@@ -162,6 +167,13 @@ function EntryForm({ entry, payment, first = "expense" }: { entry: Entry | null;
           </View>
         ) : null}
         {kind !== "transfer" ? <Select label={(kind === "income" || kind === "borrowed") !== back ? "Paid into" : "Paid from"} value={account} options={[{ value: "", label: "No account" }, ...options]} onChange={setAccount} /> : null}
+        {canKeep ? (
+          <Select
+            label={back ? "Taken out of" : "Keep it in"} value={keep}
+            options={[{ value: "", label: account ? `Same account (${account})` : "Not written down" }, ...options.filter((o) => o.value !== account), ...(keep && !has(keep) ? [{ value: keep, label: keep }] : [])]}
+            onChange={setKeep}
+          />
+        ) : null}
         {(goals.length || goal) && type !== "saving" && type !== "transfer" ? (
           <Select
             label={type === "income" || type === "borrowed" ? "Put it into a goal" : "Use money from a goal"} value={goal}
@@ -170,7 +182,7 @@ function EntryForm({ entry, payment, first = "expense" }: { entry: Entry | null;
           />
         ) : null}
         <DateField label="Date" value={date} onChange={setDate} />
-        {!entry && !payment && !loan && type !== "transfer" ? (
+        {!entry && !payment && !loan && !keep && type !== "transfer" ? (
           <>
             <Select label="Repeats" value={repeat} options={REPEATS} onChange={setRepeat} />
             {repeat ? <Txt kind="small" color="mutedText">{checked ? "It waits under Payments to check" : "A new entry is added by itself"} each time it is due{repeat === "weekly" ? "" : ", on the same day of the month"}. Stop it under Bills and limits.</Txt> : null}

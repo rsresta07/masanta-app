@@ -123,6 +123,38 @@ test("goal money leaves the account and can come back", () => {
   assert.equal(account(db, "Bank"), 1000);
 });
 
+test("goal money can be kept in another account than it came from", () => {
+  const db = ready();
+  saveGoal(db, { name: "Laptop", target_amount: 5000, collected_total: 0, target_date: "", remarks: "", type: "Need" }, NOW);
+  const goal = () => structuredClone(listGoals(db, NOW)[0]);
+  const e: EntryInput = { ...lunch, category: "Laptop", name: "", amount: 500, bucket: "Future You", to_account: "Cash" };
+  const [id] = addEntries(db, [e], RATES);
+  assert.deepEqual([account(db, "Bank"), account(db, "Cash")], [500, 200]); // goal money sits on top of an account
+  assert.deepEqual(goal().places, [{ account: "Cash", amount: 500 }]);
+  assert.deepEqual(goal().sources, [{ account: "Bank", amount: 500 }]);
+
+  updateEntry(db, id, { ...e, amount: 300, to_account: "bank" }, RATES); // the same account as it came from
+  assert.equal(getEntry(db, id)!.to_account, "");
+  assert.deepEqual(goal().places, [{ account: "Bank", amount: 300 }]);
+  updateEntry(db, id, { ...e, amount: 300 }, RATES);
+  assert.deepEqual(goal().places, [{ account: "Cash", amount: 300 }]);
+
+  moveGoalMoney(db, { goal: "Laptop", account: "Bank", amount: 100, toGoal: false, keepIn: "Cash" }, RATES, NOW);
+  assert.deepEqual([account(db, "Bank"), account(db, "Cash")], [800, 200]);
+  assert.deepEqual(goal().places, [{ account: "Cash", amount: 200 }]);
+  moveGoalMoney(db, { goal: "Laptop", account: "Bank", amount: 200, toGoal: true }, RATES, NOW);
+  deleteEntry(db, id, RATES);
+  assert.equal(goal().collected_total, 100);
+  assert.deepEqual(goal().places, [{ account: "Bank", amount: 100 }]);
+  assert.equal(account(db, "Bank"), 900);
+
+  assert.throws(() => addEntries(db, [{ ...e, to_account: "Wallet" }], RATES), /no account called Wallet/);
+  assert.throws(() => addEntries(db, [{ ...e, category: "Rainy days" }], RATES), /Choose a goal/);
+  assert.throws(() => addRepeating(db, e, "monthly", RATES), /can't repeat/);
+  assert.equal(account(db, "Bank"), 900);
+  assert.equal(getEntry(db, addEntries(db, [{ ...lunch, to_account: "Cash" }], RATES)[0])!.to_account, ""); // spending is kept nowhere
+});
+
 test("a planned cost counts next month, and paying it turns it into an entry", () => {
   const db = ready();
   const next = monthOfDay(localDay(NOW)) + 1;

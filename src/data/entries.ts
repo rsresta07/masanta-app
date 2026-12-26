@@ -33,8 +33,13 @@ export function checkEntry(input: EntryInput): EntryInput {
   }
   if (!e.category) throw new UserError("Choose a category.");
   if (e.kind === "expense" && !validBucket(e.bucket)) throw new UserError("Choose needs, wants or savings.");
-  return { ...e, to_account: "", goal: e.bucket === SAVINGS ? "" : e.goal, bucket: e.kind === "income" ? "" : e.bucket, name: e.name || e.category };
+  // Only goal money can be kept in another account than it was paid from.
+  const keptIn = e.kind === "expense" && e.bucket === SAVINGS && e.to_account.toLowerCase() !== e.account.toLowerCase() ? e.to_account : "";
+  return { ...e, to_account: keptIn, goal: e.bucket === SAVINGS ? "" : e.goal, bucket: e.kind === "income" ? "" : e.bucket, name: e.name || e.category };
 }
+
+/** The account that holds the goal money of a savings entry: usually the one it was paid from. */
+const keptIn = (e: EntryInput) => (e.kind === "expense" && e.bucket === SAVINGS && e.to_account) || e.account;
 
 /** Adds an entry to its month (sign 1) or takes it out again (sign -1). Call inside a transaction, and `settle` at its end. */
 function applyEntry(db: Db, e: EntryInput, sign: 1 | -1, rates: Rates) {
@@ -48,7 +53,14 @@ function applyEntry(db: Db, e: EntryInput, sign: 1 | -1, rates: Rates) {
       throw new UserError(`You can't get back more than you spent on ${e.category} that month. Record it as income instead.`);
     }
     cash = -applied;
-    if (e.bucket === SAVINGS) shiftGoal(db, e.category, m.start_date, applied, "deposit", e.account);
+    if (e.bucket === SAVINGS) {
+      if (sign > 0 && e.to_account) {
+        // Without a goal or that account, nothing would remember where the money is.
+        if (!db.get(`SELECT 1 FROM goals WHERE name = ?`, e.category)) throw new UserError("Choose a goal to keep the money in another account.");
+        if (!db.get(`SELECT 1 FROM month_accounts WHERE month_id = ? AND account = ?`, m.id, e.to_account)) throw new UserError(`There is no account called ${e.to_account} in that month.`);
+      }
+      shiftGoal(db, e.category, m.start_date, applied, "deposit", keptIn(e));
+    }
   } else if (e.kind === "income") {
     keepTypedIncome(db, m.id);
     cash = shiftLine(db, "month_incomes", m.id, e.category, "", change);
@@ -84,7 +96,7 @@ function applyEntry(db: Db, e: EntryInput, sign: 1 | -1, rates: Rates) {
 function settle(db: Db, ...entries: EntryInput[]) {
   for (const e of entries) {
     const goal = e.kind === "expense" && e.bucket === SAVINGS ? e.category : e.goal;
-    if (goal) settleGoal(db, goal, e.account);
+    if (goal) settleGoal(db, goal, keptIn(e));
   }
 }
 

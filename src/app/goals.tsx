@@ -14,7 +14,7 @@ import { bucketTargets } from "@/lib/buckets";
 import { formatMoney, totalInNPR } from "@/lib/currency";
 import { formatNPR, formatShortDate, parseAmount } from "@/lib/format";
 import { monthFigures, SAVINGS_BUCKET } from "@/lib/money";
-import { goalOutlook } from "@/lib/whatif";
+import { goalMoneyFrom, goalOutlook } from "@/lib/whatif";
 import { change, useData, useWorkspace } from "@/store";
 
 export default function Goals() {
@@ -136,7 +136,7 @@ function GoalForm({ goal, onDone }: { goal: Goal | null; onDone: () => void }) {
   const [error, setError] = useState("");
   const save = () => {
     const problem = change((db, now) =>
-      saveGoal(db, { name, target_amount: parseAmount(target), collected_total: have.trim() ? parseAmount(have) : 0, target_date: date, remarks, type: goal?.type ?? "Need" }, now),
+      saveGoal(db, { name, target_amount: target.trim() ? parseAmount(target) : 0, collected_total: have.trim() ? parseAmount(have) : 0, target_date: date, remarks, type: goal?.type ?? "Need" }, now),
     );
     if (problem) setError(problem);
     else onDone();
@@ -161,22 +161,31 @@ function GoalForm({ goal, onDone }: { goal: Goal | null; onDone: () => void }) {
   );
 }
 
+/** "Nabil (holds NPR 500)" when part of the goal is there already. */
+function keptLabel(goal: Goal, account: string) {
+  const held = goal.places.find((p) => p.account.toLowerCase() === account.toLowerCase());
+  return held ? `${account} (holds ${formatNPR(held.amount)})` : account;
+}
+
 function MoveForm({ goal, onDone }: { goal: Goal; onDone: () => void }) {
   const { months, rates } = useWorkspace();
   const accounts = pickCurrentMonth(months)?.accounts ?? [];
   const [toGoal, setToGoal] = useState(1);
   const [account, setAccount] = useState([...accounts].sort((a, b) => b.amount - a.amount)[0]?.account ?? "");
+  const [keepPick, setKeep] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
   const [error, setError] = useState("");
+  const keep = keepPick ?? (toGoal ? account : goalMoneyFrom(goal, account, accounts));
   const save = () => {
-    const problem = change((db, now) => moveGoalMoney(db, { goal: goal.name, account, amount: parseAmount(amount), toGoal: toGoal === 1 }, rates, now));
+    const problem = change((db, now) => moveGoalMoney(db, { goal: goal.name, account, amount: parseAmount(amount), toGoal: toGoal === 1, keepIn: keep }, rates, now));
     if (problem) setError(problem);
     else onDone();
   };
   return (
     <>
-      <Chips options={[{ value: 1, label: "Into the goal" }, { value: 0, label: "Back to an account" }]} value={toGoal} onChange={setToGoal} />
+      <Chips options={[{ value: 1, label: "Into the goal" }, { value: 0, label: "Back to an account" }]} value={toGoal} onChange={(v) => { setToGoal(v); setKeep(null); }} />
       <Select label={toGoal ? "From" : "To"} value={account} onChange={setAccount} options={accounts.map((a) => ({ value: a.account, label: `${a.account} (${formatMoney(a.amount, a.currency)})` }))} />
+      <Select label={toGoal ? "Keep it in" : "Take it out of"} value={keep} onChange={setKeep} options={accounts.map((a) => ({ value: a.account, label: a.account === account ? `Same account (${account})` : keptLabel(goal, a.account) }))} />
       <AmountField label="Amount (NPR)" value={amount} onChangeText={setAmount} />
       <Problem text={error} />
       <Button title="Move" onPress={save} />

@@ -36,7 +36,9 @@ cores="${BUILD_CORES:-$(( ($(getconf _NPROCESSORS_ONLN) + 1) / 2 ))}"
 limit=(nice -n 10)
 if command -v taskset >/dev/null; then limit+=(taskset -c "0-$((cores - 1))"); fi
 # Only the kind of processor phones have; "ARCH=x86_64" is for an emulator.
-(cd android && "${limit[@]}" ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures="${ARCH:-arm64-v8a}")
+# The app shows no GIF or WebP pictures, so their decoders stay out, and so do resources nothing uses.
+smaller=(-Pexpo.gif.enabled=false -Pexpo.webp.enabled=false -Pandroid.enableShrinkResourcesInReleaseBuilds=true)
+(cd android && "${limit[@]}" ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures="${ARCH:-arm64-v8a}" "${smaller[@]}")
 mkdir -p dist
 built=android/app/build/outputs/apk/release/app-release.apk
 apk=dist/masanta.apk

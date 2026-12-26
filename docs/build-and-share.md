@@ -21,7 +21,7 @@ How the code becomes an app on a phone.
 `npm run apk` runs [scripts/build-apk.sh](../scripts/build-apk.sh):
 
 1. Makes the `android/` folder from `app.json`. It is not in git; never edit it by hand.
-2. Builds with Gradle, using half the processor at low priority so the computer stays usable.
+2. Builds with Gradle, using half the processor at low priority so the computer stays usable. The GIF and WebP decoders and unused resources are left out, because the app shows no such pictures.
 3. Signs the result and puts it in `dist/masanta.apk`.
 
 It needs JDK 17 and the Android SDK.

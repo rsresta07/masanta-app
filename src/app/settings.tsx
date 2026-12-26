@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button, Card, Chips, confirm, Problem, Screen, Txt } from "@/components/ui";
 import { parseBackup, restoreBackup } from "@/data/backup";
 import { keepSafetyCopy } from "@/data/cashewImport";
+import { forgetCaptured } from "@/data/captured";
 import { forgetCashew } from "@/data/cashewSync";
 import { ensureMonths } from "@/data/months";
 import { getDb } from "@/data/phoneDb";
@@ -10,6 +11,7 @@ import { ratesDate, refreshRates } from "@/data/rates";
 import { clearAll, getSetting } from "@/data/schema";
 import { LockCard } from "@/features/LockCard";
 import { NoticesCard } from "@/features/NoticesCard";
+import { SourceCard } from "@/features/SourceCard";
 import { pickFile, saveBackup } from "@/files";
 import { formatShortDate } from "@/lib/format";
 import { change, errorText, refresh, setTheme, useData, useSetting, wakeUp, type ThemeChoice } from "@/store";
@@ -82,6 +84,7 @@ export default function Settings() {
           db.tx(() => {
             clearAll(db, true);
             forgetCashew(db);
+            forgetCaptured(db);
           });
           ensureMonths(db, now);
         }),
@@ -94,6 +97,7 @@ export default function Settings() {
       {message ? <Txt bold color="primary">{message}</Txt> : null}
       <Problem text={error} />
       <Card title="Theme"><Chips options={THEMES} value={theme} onChange={setTheme} /></Card>
+      <SourceCard />
       <LockCard />
       <NoticesCard />
       <Card title="Backup" note={`Your data lives on this phone. If the phone is lost or the app is removed, a backup file is the sure way back. ${lastBackup ? `Last saved ${formatShortDate(lastBackup)}.` : "None saved yet."}`}>

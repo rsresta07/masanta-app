@@ -62,6 +62,7 @@ export async function updateFromExports(takeBack: string[] = []): Promise<boolea
     if (found && (takeBack.length || !last || found.modified > last.modified)) {
       const now = new Date();
       const data = await readExport(found, now);
+      if (!isAutoOn(db)) return false; // switched to another source meanwhile
       updateFromCashew(db, data, found, now, takeBack);
       updated = true;
     }

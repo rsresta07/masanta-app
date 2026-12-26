@@ -9,6 +9,7 @@ import type { Frequency } from "@/core/types";
 import { addRule, deleteAllowance, deleteRule, listAllowances, loadRules, monthlyCost, nextDue, saveAllowance } from "@/data/recurring";
 import { BucketPicker } from "@/features/BucketPicker";
 import { CategoryPicker } from "@/features/CategoryPicker";
+import { isCaptureOn } from "@/data/schema";
 import { formatNPR, formatShortDate, parseAmount } from "@/lib/format";
 import { change, useData } from "@/store";
 import { useColors } from "@/theme";
@@ -65,6 +66,7 @@ export default function Bills() {
 }
 
 function RuleForm({ onDone }: { onDone: () => void }) {
+  const checked = useData(isCaptureOn);
   const [kind, setKind] = useState<"expense" | "income">("expense");
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
@@ -94,7 +96,7 @@ function RuleForm({ onDone }: { onDone: () => void }) {
         <AmountField label="Day of the Nepali month" value={day} onChangeText={setDay} />
       )}
       {frequency === "quarterly" || frequency === "yearly" ? <Select label="First due in" value={month} options={BS_MONTHS.map((label, i) => ({ value: i + 1, label }))} onChange={setMonth} /> : null}
-      <Txt kind="small" color="mutedText">It is added to this month now, and to every new month it is due in.</Txt>
+      <Txt kind="small" color="mutedText">{checked ? "On each day it is due, it waits under Payments to check, so it is not counted twice." : "It is added to this month now, and to every new month it is due in."}</Txt>
       <Problem text={error} />
       <Button title="Add" onPress={save} />
     </>

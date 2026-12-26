@@ -49,6 +49,7 @@ export default function RootLayout() {
         <Stack.Screen name="entry" options={{ presentation: "modal", title: "Add", headerRight: undefined }} />
         <Stack.Screen name="month/[id]" options={{ title: "Edit month", headerRight: undefined }} />
         <Stack.Screen name="months" options={{ title: "Past months" }} />
+        <Stack.Screen name="captured" options={{ title: "Payments to check" }} />
         <Stack.Screen name="accounts" options={{ title: "Accounts" }} />
         <Stack.Screen name="loans" options={{ title: "Lent and borrowed" }} />
         <Stack.Screen name="goals" options={{ title: "Goals" }} />

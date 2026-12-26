@@ -10,6 +10,7 @@ How the code becomes an app on a phone.
 |---|---|---|
 | Needs the computer | Yes | No |
 | Cashew updates by itself | No | Yes, on Android 11 and newer |
+| Payment capture | No | Yes, on Android |
 | Start with | `npx expo start` | `npm run apk` |
 | Data | Its own | Its own. Move it with a [backup](./backup.md) |
 

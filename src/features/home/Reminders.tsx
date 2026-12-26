@@ -3,9 +3,11 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Button, Card, Problem, Txt } from "@/components/ui";
 import { localISO } from "@/core/bs";
+import { canCapture, mayReadPayments } from "@/capture";
 import { backupDue } from "@/data/backup";
+import { captureSources, countToCheck } from "@/data/captured";
 import { getDb } from "@/data/phoneDb";
-import { setSetting } from "@/data/schema";
+import { isCaptureOn, setSetting } from "@/data/schema";
 import { saveBackup } from "@/files";
 import { change, errorText, refresh, useData, useSetting } from "@/store";
 
@@ -18,6 +20,26 @@ export function WaitingEntry() {
     <Card title="A repeating entry is waiting">
       <Txt>{due}</Txt>
       <Button small variant="secondary" title="Open Settings" onPress={() => router.push("/settings")} />
+    </Card>
+  );
+}
+
+/** Also above the prediction: what waits here is not counted yet. */
+export function PaymentsToCheck() {
+  const router = useRouter();
+  const n = useData(countToCheck);
+  const notReady = useData((db) => canCapture && isCaptureOn(db) && (!mayReadPayments() || !captureSources(db).length));
+  if (notReady) {
+    return (
+      <Card title="Payments are not read yet">
+        <Button small variant="secondary" title="Finish setting up" onPress={() => router.push("/settings")} />
+      </Card>
+    );
+  }
+  if (!n) return null;
+  return (
+    <Card title={n === 1 ? "1 payment to check" : `${n} payments to check`} note="They do not count until you add them.">
+      <Button small variant="secondary" title="Check now" onPress={() => router.push("/captured")} />
     </Card>
   );
 }

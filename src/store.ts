@@ -9,8 +9,10 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { Appearance } from "react-native";
 import { UserError, type Db } from "./data/db";
+import { collectPayments, mayReadPayments, syncCapture } from "./capture";
 import { mayReadDownloads, updateFromExports } from "./cashewFolder";
 import { localISO } from "./core/bs";
+import { waitForBills } from "./data/captured";
 import { ensureMonths } from "./data/months";
 import { getDb } from "./data/phoneDb";
 import { addDue } from "./data/repeats";
@@ -67,8 +69,8 @@ export function change(work: (db: Db, now: Date) => void): string {
   return "";
 }
 
-/** Differs when a screen could show something else: another day, any write, or files that may be read now. */
-const state = () => [localISO(new Date()), getDb().get<{ n: number }>("SELECT total_changes() AS n")?.n, mayReadDownloads()].join();
+/** Differs when a screen could show something else: another day, any write, or files or payments that may be read now. */
+const state = () => [localISO(new Date()), getDb().get<{ n: number }>("SELECT total_changes() AS n")?.n, mayReadDownloads(), mayReadPayments()].join();
 let shown = "";
 
 /**
@@ -79,14 +81,19 @@ export function wakeUp() {
   try {
     ensureMonths(getDb(), new Date());
     addDue(getDb(), new Date());
+    waitForBills(getDb(), new Date());
   } catch (e) {
     console.error(e);
   }
   const now = state();
   if (now !== shown) refresh(); // otherwise every screen would be worked out again for nothing
   shown = now;
+  syncCapture();
   updateFromExports().then((changed) => changed && refresh(), console.error);
+  collectPayments().then((changed) => changed && refresh(), console.error);
 }
+
+onChange(syncCapture);
 
 // ---- preferences ----
 export type ThemeChoice = "system" | "light" | "dark";

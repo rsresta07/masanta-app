@@ -8,7 +8,7 @@ Binding rules for every agent working in this folder. The phone app: Expo SDK 58
 - **M-42** Docs: follow `DOCS.md`. A change of a screen, table, setting, the backup, the Cashew import or the build updates its file in `docs/`, and `README.md` when that lists it, in the same change. Read `DOCS.md` only when working on docs.
 - **M-1** Read this file and `DESIGN.md` in full. `docs/LEARN-EXPO.md` explains the folders to a beginner; keep it true when you move things.
 - **M-2** Expo changes every release. Check the docs for the SDK in `package.json` before using an Expo or React Native API: `npx @expo/agent-cli docs:search <query>`, or `https://docs.expo.dev/versions/v58.0.0/`.
-- **M-3** The owner runs the app on a real phone, both in Expo Go and installed from `npm run apk`. It must keep working in Expo Go: use only native modules it includes. If a feature needs another one, ask first. The one so far is our own `modules/all-files-access`, which is null in Expo Go; the feature then hides or explains itself.
+- **M-3** The owner runs the app on a real phone, both in Expo Go and installed from `npm run apk`. It must keep working in Expo Go: use only native modules it includes. If a feature needs another one, ask first. The two so far are our own `modules/all-files-access` and `modules/payment-capture`, which are null in Expo Go; the feature then hides or explains itself.
 
 ## 2. Where things go
 
@@ -17,7 +17,8 @@ Binding rules for every agent working in this folder. The phone app: Expo SDK 58
 | `src/core/` | Calendar, forecast, Cashew reader. Plain calculations | `core`, `lib`, `data/db` types |
 | `src/data/` | Everything that reads or writes SQLite | `core`, `lib`, `data` |
 | `src/lib/` | Formatting and small calculations, shared with the web app | `core/types`, `lib` |
-| `src/files.ts`, `src/cashewFolder.ts` | Files in and out: the picker, sharing, saving a backup, and finding Cashew's exports in Downloads | `data`, `core`, `modules` |
+| `src/files.ts`, `src/cashewFolder.ts` | Files in and out: the picker, sharing, saving a backup, and finding Cashew's exports in Downloads |
+| `src/capture.ts`, `src/notices.ts`, `src/lock.ts` | The phone's side of payment capture, notifications and the lock | `data`, `lib`, `modules`; the last two also `store` | `data`, `core`, `modules` |
 | `modules/` | Our own native code (Kotlin), one folder per module | nothing of ours |
 | `src/store.ts` | `useData` to read, `change` to write | `data`, `lib` |
 | `src/components/` | Building blocks with no knowledge of a screen | `store`, `lib`, `core`, `theme` |
@@ -40,9 +41,9 @@ Binding rules for every agent working in this folder. The phone app: Expo SDK 58
 - **M-32** Show only money that exists: income not entered yet never appears as a line or in what is left.
 - **M-26** An account can be savings or money to spend (`account_prefs`, `data/accounts.ts`). The choice moves no money. Read a month only through `startedWith` and `monthFigures` in `lib/money.ts`, never `starting_balance` or `closing_balance` directly, and add `set_aside_start` back when saving a typed start. An import only suggests savings accounts; the person's choice wins.
 - **M-27** Cashew updates by themselves (`data/cashewSync.ts`, `cashewFolder.ts`). The first import is always checked by the person; later ones reuse those choices and never ask. An automatic import may only refresh months with `source = 'cashew'`, must not bring back a goal, bill or limit deleted here, and must refuse an export with far fewer entries than before. A month changed here is left alone, and Home says so with a way back. Anything new that edits a month must clear `source`.
-- **M-28** While updates are on, `ensureMonths` adds no bills to a new month and marks it as Cashew's. Otherwise those bills would count as a change made here and stop the updates.
+- **M-28** While updates are on, `ensureMonths` adds no bills to a new month and marks it as Cashew's. Otherwise those bills would count as a change made here and stop the updates. While payments are captured it adds none either: bills and repeating entries wait in `captured`, or a captured payment would count twice.
 - **M-8** Database changes are new steps at the END of `STEPS` in `data/schema.ts`. Never edit a step that exists: phones have already run it, and there is no server copy of the data.
-- **M-9** A new table or column also goes into `data/backup.ts` (export and restore) and `clearAll`.
+- **M-9** A new table or column also goes into `data/backup.ts` (export and restore) and `clearAll`. The one exception is `captured`: bank messages must not sit in an unencrypted file. "Erase all data" empties it with `forgetCaptured`.
 - **M-10** Problems the person can fix are thrown as `UserError` with a plain sentence. Everything else shows the general message.
 - **M-11** Replacing or erasing data keeps a safety copy first (`keepSafetyCopy`) and asks first (`confirm`).
 - **M-12** Dates are `YYYY-MM-DD` text in the phone's own time zone (`localISO`). Never `toISOString().slice(0, 10)` on a real date: in Nepal it gives yesterday until 05:45.
@@ -68,6 +69,8 @@ Binding rules for every agent working in this folder. The phone app: Expo SDK 58
 - **M-34** `hidden` in `account_prefs` only leaves an account out of the row on Home. Totals, forecasts and every picker (the entry form above all) keep it. The web app does not have it.
 - **M-43** The app lock lives in `src/lock.ts`. Anything that shows or exports data outside `LockCover` (a crash page, a new kind of window) must call `mayOpen()` first. Never add a PIN of our own: a forgotten one loses data that exists nowhere else.
 - **M-44** Notifications are planned in `data/notices.ts` and handed to the phone in `src/notices.ts`. Never put an amount in one. Import the parts of `expo-notifications` one by one from its `build/` folder, never from the package itself: that also starts its push service.
+- **M-45** One source of spending at a time: change it only with `setSpendingSource` (`data/captured.ts`), never by writing `cashew-auto` or `capture`. Nothing captured counts before the person adds it, and an unclear amount stays empty, never guessed.
+- **M-46** `PaymentListener.kt` must drop everything that is not from a chosen app or sender before storing it, and login codes always. Never log a message. A new wording for `core/payment.ts` comes with a test whose names, numbers and amounts are made up.
 - **M-16** The app never sends data anywhere. The only request is the exchange rate download in `data/rates.ts`, started by the person.
 
 ## 5. Commands

@@ -12,7 +12,7 @@ import { CategoryForecast } from "@/features/home/CategoryForecast";
 import { MonthTiles, type MonthView } from "@/features/home/MonthTiles";
 import { NextMonth } from "@/features/home/NextMonth";
 import { PlannedCosts } from "@/features/home/PlannedCosts";
-import { BackupReminder, LockLost, WaitingEntry } from "@/features/home/Reminders";
+import { BackupReminder, LockLost, PaymentsToCheck, WaitingEntry } from "@/features/home/Reminders";
 import { ThisMonth } from "@/features/home/ThisMonth";
 import { TrackRecord } from "@/features/home/TrackRecord";
 import { EntryRow } from "@/features/EntryRow";
@@ -31,6 +31,7 @@ export default function Home() {
   if (empty) {
     return (
       <Screen>
+        <PaymentsToCheck />
         <Card title="See what next month will cost" note="Everything stays on this phone. No account and no internet needed.">
           <Txt color="mutedText">Bring your history from Cashew and you get a forecast right away. Or start with one entry; the forecast gets better as you add more.</Txt>
           <Button title="Import from Cashew" icon={FileUp} onPress={() => router.push("/import")} />
@@ -48,6 +49,7 @@ export default function Home() {
       <CashewNote />
       <LockLost />
       <WaitingEntry />
+      <PaymentsToCheck />
       {both ? (
         <MonthTiles view={shown} onPick={setView} now={{ name: outlook.month, amount: outlook.projected }} next={{ name: prediction.next_month, amount: prediction.predicted_total_expense }} />
       ) : null}

@@ -12,6 +12,8 @@ This is the phone app, made with Expo and React Native. It works offline, with n
 - Reminds you of bills, limits, the end of the month and backups
 - Plans ahead: bills, limits, debts, cash flow, net worth
 - Reads Cashew exports, on Android by itself
+- Notes payments from your bank and wallet notifications, on Android, for you to check
+- Locks with your fingerprint, face or the phone's PIN
 - Saves a backup that the website can open too
 
 New to Expo? Start with [docs/LEARN-EXPO.md](docs/LEARN-EXPO.md).
@@ -69,7 +71,7 @@ Before pushing: `npm run typecheck && npm run lint && npm test && npx expo-docto
 │   ├── data/           # Tables, and reading and changing them
 │   ├── lib/            # Helpers
 │   └── store.ts        # How screens read and change data
-├── modules/            # Our own native code: reading Downloads on Android
+├── modules/            # Our own native code for Android: reading Downloads, and payment notifications
 ├── scripts/            # Building and signing the APK
 ├── tests/              # Run on the computer, no phone needed
 ├── assets/             # Logo and icons
@@ -87,6 +89,7 @@ Before pushing: `npm run typecheck && npm run lint && npm test && npx expo-docto
 | [Forecast](./docs/forecast.md) | Which file mirrors which in the API |
 | [Cashew updates](./docs/cashew-updates.md) | First import, and updating by itself |
 | [App lock](./docs/app-lock.md) | Fingerprint, face or PIN, and when it asks |
+| [Payment capture](./docs/payment-capture.md) | Reading payments from bank and wallet notifications, and checking them |
 | [Notifications](./docs/notifications.md) | What the phone reminds you of, and when |
 | [Backup](./docs/backup.md) | Saving, restoring, undo |
 | [Build and share](./docs/build-and-share.md) | APK, signing, releases |
@@ -96,7 +99,7 @@ How to write these: [DOCS.md](./DOCS.md). Look and feel: [DESIGN.md](./DESIGN.md
 
 ## Install it as a real app (Android)
 
-The installed app opens without the computer and can bring in new Cashew exports by itself.
+The installed app opens without the computer and can bring in new Cashew exports, or read payment notifications, by itself.
 
 ```bash
 npm run apk

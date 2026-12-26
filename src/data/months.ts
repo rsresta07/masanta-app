@@ -10,7 +10,7 @@ import { UserError, type Db } from "./db";
 import { moveGoal } from "./goals";
 import { getRates } from "./rates";
 import { applyRecurring } from "./recurring";
-import { getSetting } from "./schema";
+import { getSetting, isCaptureOn } from "./schema";
 
 const MAX_BACKFILL = 24;
 const DEFAULT_ACCOUNTS = ["Cash", "eSewa", "LSL", "PCBL", "Khalti", "GFIL"];
@@ -95,7 +95,8 @@ function insertMonth(db: Db, m: number, follows = false): number {
   if (!db.get(`SELECT 1 FROM month_accounts WHERE month_id = ?`, id)) {
     for (const a of DEFAULT_ACCOUNTS) db.run(`INSERT INTO month_accounts (month_id, account) VALUES (?, ?)`, id, a);
   }
-  if (!follows) applyRecurring(db, id, m);
+  // While payments are captured, a bill waits to be checked on its day instead: `data/captured.ts`.
+  if (!follows && !isCaptureOn(db)) applyRecurring(db, id, m);
   return id;
 }
 

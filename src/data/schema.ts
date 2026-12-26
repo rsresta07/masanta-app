@@ -81,6 +81,13 @@ const STEPS = [
    );`,
   // Accounts the person left out of the row on Home. They still count and can be picked everywhere.
   `ALTER TABLE account_prefs ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;`,
+  // Payments to check: read from notifications (kind 'payment'), or a bill or repeating entry that is due (kind 'due').
+  // Not in the backup. The text is emptied as soon as the person has dealt with it.
+  `CREATE TABLE captured (
+     id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, app TEXT NOT NULL DEFAULT '', sender TEXT NOT NULL DEFAULT '',
+     text TEXT NOT NULL DEFAULT '', posted_at INTEGER NOT NULL, amount REAL, direction TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '',
+     category TEXT NOT NULL DEFAULT '', bucket TEXT NOT NULL DEFAULT '', account TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'waiting'
+   );`,
 ];
 
 export const STARTER_CATEGORIES: [name: string, icon: string, color: string, bucket: string][] = [
@@ -129,3 +136,5 @@ export function clearAll(db: Db, reseed: boolean) {
 export const getSetting = (db: Db, key: string) => db.get<{ value: string }>(`SELECT value FROM settings WHERE key = ?`, key)?.value ?? "";
 export const setSetting = (db: Db, key: string, value: string) =>
   db.run(`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value`, key, value);
+/** Whether spending comes from payment notifications. Here because the months and the bills both ask. */
+export const isCaptureOn = (db: Db) => getSetting(db, "capture") === "1";

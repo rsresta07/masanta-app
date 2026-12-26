@@ -1,7 +1,7 @@
 /** The bar at the bottom of every page, the same as the web app's on a phone. Drawn once, in `app/_layout.tsx`. */
 import { usePathname, useRouter, type Href } from "expo-router";
 import {
-  ChartColumn, ChartPie, Compass, FileUp, History, House, HandCoins, Landmark, Menu, Plus, Receipt, Repeat, Settings, Tags, Target, type LucideIcon,
+  ChartColumn, ChartPie, Compass, FileUp, History, House, HandCoins, Landmark, ListChecks, Menu, Plus, Receipt, Repeat, Settings, Tags, Target, type LucideIcon,
 } from "./icons";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -16,6 +16,7 @@ const TABS: string[] = [HOME.href, TRANSACTIONS.href, BUDGET.href];
 
 /** Every page that is not in the bar. A new page needs a line here to be reachable. */
 const MORE: { href: Href & string; label: string; hint: string; icon: LucideIcon }[] = [
+  { href: "/captured", label: "Payments to check", hint: "What your bank and wallet told you", icon: ListChecks },
   { href: "/accounts", label: "Accounts", hint: "Add, edit, choose what you spend from", icon: Landmark },
   { href: "/goals", label: "Goals", hint: "What you are saving for", icon: Target },
   { href: "/loans", label: "Lent and borrowed", hint: "Who owes you, and whom you owe", icon: HandCoins },
@@ -25,7 +26,7 @@ const MORE: { href: Href & string; label: string; hint: string; icon: LucideIcon
   { href: "/bills", label: "Bills and limits", hint: "Rent, salary, category limits", icon: Repeat },
   { href: "/categories", label: "Categories", hint: "Icons, colors and types", icon: Tags },
   { href: "/import", label: "Import from Cashew", hint: "Bring what you already track", icon: FileUp },
-  { href: "/settings", label: "Settings", hint: "Theme, lock, notifications, backup", icon: Settings },
+  { href: "/settings", label: "Settings", hint: "Where spending comes from, lock, backup", icon: Settings },
 ];
 
 export function NavBar() {

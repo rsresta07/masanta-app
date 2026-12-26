@@ -11,7 +11,8 @@ Every file in `src/app/` is a screen. New to that idea? Read [Learn Expo](./LEAR
 | Home | [(tabs)/index.tsx](<../src/app/(tabs)/index.tsx>) | This month, next month, accounts, reminders, latest entries |
 | Transactions | [(tabs)/transactions.tsx](<../src/app/(tabs)/transactions.tsx>) | All entries |
 | Budget | [(tabs)/budget.tsx](<../src/app/(tabs)/budget.tsx>) | Needs, wants and savings of this month |
-| Add or edit | [entry.tsx](../src/app/entry.tsx) | One entry; `/entry?id=12` edits |
+| Add or edit | [entry.tsx](../src/app/entry.tsx) | One entry; `/entry?id=12` edits, `/entry?check=3` starts from a payment to check |
+| Payments to check | [captured.tsx](../src/app/captured.tsx) | What was read from notifications, and bills that are due |
 | Accounts | [accounts.tsx](../src/app/accounts.tsx) | Add, correct, mark as savings, show on Home |
 | Goals | [goals.tsx](../src/app/goals.tsx) | Goals, and moving money in and out |
 | Lent and borrowed | [loans.tsx](../src/app/loans.tsx) | Open loans |
@@ -22,7 +23,7 @@ Every file in `src/app/` is a screen. New to that idea? Read [Learn Expo](./LEAR
 | Bills and limits | [bills.tsx](../src/app/bills.tsx) | What repeats, and limits per category |
 | Categories | [categories.tsx](../src/app/categories.tsx) | Icon, color, type |
 | Import from Cashew | [import.tsx](../src/app/import.tsx) | First import, and automatic updates |
-| Settings | [settings.tsx](../src/app/settings.tsx) | Theme, [lock](./app-lock.md), [notifications](./notifications.md), backup, exchange rates, starting over |
+| Settings | [settings.tsx](../src/app/settings.tsx) | Theme, [where spending comes from](./payment-capture.md), [lock](./app-lock.md), [notifications](./notifications.md), backup, exchange rates, starting over |
 
 ---
 

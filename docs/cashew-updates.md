@@ -48,6 +48,7 @@ src/data/cashewImport.ts  writes it
 | The export has less than half of more than 20 known entries | It is not used, and Home says why |
 | The file is damaged or empty | Nothing changes, and Home says why |
 | The newest export was deleted | An older one is not used in its place |
+| You choose another source under "Where spending comes from" | The updates stop; what came in stays |
 | You erase all data | The updates are switched off too |
 
 Taking Cashew's figures again removes what was typed here in that month, after a safety copy.

@@ -11,7 +11,7 @@ import { isAutoOn } from "./cashewSync";
 import type { Db } from "./db";
 import { loadMonths } from "./months";
 import { dueDays, listAllowances, loadRules } from "./recurring";
-import { getSetting, setSetting } from "./schema";
+import { getSetting, isCaptureOn, setSetting } from "./schema";
 
 export const NOTICE_GROUPS = [
   { key: "bills", label: "Bills", hint: "Two days before, and on the day" },
@@ -29,7 +29,7 @@ export interface Notice {
   title: string;
   body: string;
   /** The page a tap opens. */
-  href: "/" | "/bills" | "/budget" | "/entry" | "/import" | "/settings";
+  href: "/" | "/captured" | "/bills" | "/budget" | "/entry" | "/import" | "/settings";
 }
 
 const AHEAD = 30; // days
@@ -74,10 +74,12 @@ export function planNotices(db: Db, now: Date): Notice[] {
   if (groupOn(db, "quiet")) {
     const last = db.get<{ d: string | null }>(`SELECT MAX(date) AS d FROM entries WHERE date <= ?`, localISO(now))?.d;
     const cashew = isAutoOn(db);
+    const capture = isCaptureOn(db);
     for (const n of last ? [3, 7] : []) {
       out.push({
         id: `quiet:${n}`, at: at(toDay(last!) + n, EVENING), title: `Nothing added for ${n} days`,
-        body: cashew ? "Export from Cashew, then open Masanta to bring it in." : "Add what you spent while you still remember it.", href: cashew ? "/import" : "/entry",
+        body: cashew ? "Export from Cashew, then open Masanta to bring it in." : capture ? "Check the payments that came in, and add what you paid in cash." : "Add what you spent while you still remember it.",
+        href: cashew ? "/import" : capture ? "/captured" : "/entry",
       });
     }
   }

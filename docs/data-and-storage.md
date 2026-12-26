@@ -37,6 +37,7 @@ screen
 | `debts`, `debt_balances` | What you owe, now and per month |
 | `tags` | Tagged amounts |
 | `account_prefs` | `savings`: kept apart from money to spend. `hidden`: not in the row on Home |
+| `captured` | [Payments to check](./payment-capture.md), and those dealt with in the last 90 days. Not in a backup |
 | `rates` | NPR per unit of a currency |
 | `settings` | Small values by name, see below |
 
@@ -52,6 +53,7 @@ screen
 | `safety-copy` | Everything as it was before the last restore, erase or replacing import |
 | `due-problem` | Why a repeating entry could not be added |
 | `rates-date` | How old the exchange rates are |
+| `capture`, `capture-since`, `capture-sources`, `bills-checked`, `bills-until` | [Payment capture](./payment-capture.md) |
 | `cashew-auto`, `cashew-parts`, `cashew-offered`, `cashew-export`, `cashew-problem` | [Cashew updates](./cashew-updates.md) |
 
 ---
@@ -61,10 +63,11 @@ screen
 `wakeUp` in [store.ts](../src/store.ts) runs at the start and each time the app comes to the front:
 
 1. Makes the months up to today, at most 24.
-2. Adds repeating entries that came due.
+2. Adds repeating entries that came due. While payments are captured, they and the bills wait to be checked instead.
 3. Updates the screens, only if something can differ.
 4. Looks for a newer Cashew export, when that is switched on.
-5. Plans the [notifications](./notifications.md) again.
+5. Takes over the payments read while it was closed.
+6. Plans the [notifications](./notifications.md) again.
 
 None of it may throw, or the app would close each time it is opened.
 

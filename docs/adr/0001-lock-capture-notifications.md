@@ -1,6 +1,6 @@
 # ADR-0001: App lock, payment capture and notifications
 
-**Status:** Accepted. The lock and the notifications are built; payment capture is not.
+**Status:** Accepted. Built. The wordings are made up until real messages are collected (step 3), and nothing was tried on a phone yet.
 **Date:** 2026-12-26
 **Decider:** the owner
 **Applies to:** the phone app only
@@ -89,6 +89,8 @@ New table `captured`, one step at the end of `STEPS`:
 | Column | Holds |
 |---|---|
 | `id`, `key` (unique) | The key stops a second copy |
+| `kind` | `payment`, or `due` for a bill or repeating entry |
+| `category`, `bucket`, `account` | What the entry would get |
 | `app`, `sender`, `text`, `posted_at` | What arrived. The text is erased once handled |
 | `amount`, `direction`, `name` | What was understood |
 | `status` | `waiting`, `added` or `dismissed`. Handled rows go after 90 days |
@@ -147,10 +149,11 @@ A covers wallets and banks in one way. Its weakness is that a missed notificatio
 1. [x] Lock and its Settings card
 2. [x] Notifications and their Settings card
 3. [ ] Collect 10 to 20 real messages, with names, numbers and amounts replaced
-4. [ ] `core/payment.ts` and its tests
-5. [ ] The Kotlin module, the `captured` table and "Payments to check"
-6. [ ] The choice of source, the move from Cashew, and bills as items to check
-7. [ ] Docs, `AGENTS.md` (M-3, M-9, M-28), version number, and a try on the owner's phone after each part
+4. [x] `core/payment.ts` and its tests
+5. [x] The Kotlin module, the `captured` table and "Payments to check"
+6. [x] The choice of source, the move from Cashew, and bills as items to check
+7. [x] Docs, `AGENTS.md` (M-3, M-9, M-28) and version number
+8. [ ] A try of each part on the owner's phone, and the APK size before and after
 
 ## Revisit when
 

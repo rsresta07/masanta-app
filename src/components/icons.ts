@@ -19,6 +19,7 @@ export { default as HandCoins } from "lucide-react-native/icons/hand-coins";
 export { default as History } from "lucide-react-native/icons/history";
 export { default as House } from "lucide-react-native/icons/house";
 export { default as Landmark } from "lucide-react-native/icons/landmark";
+export { default as ListChecks } from "lucide-react-native/icons/list-checks";
 export { default as Lock } from "lucide-react-native/icons/lock";
 export { default as Menu } from "lucide-react-native/icons/menu";
 export { default as Pencil } from "lucide-react-native/icons/pencil";

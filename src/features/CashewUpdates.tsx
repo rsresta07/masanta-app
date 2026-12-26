@@ -3,10 +3,11 @@ import { useState } from "react";
 import { Platform } from "react-native";
 import { askToReadDownloads, canFindExports, mayReadDownloads, updateFromExports } from "@/cashewFolder";
 import { Button, Card, confirm, Problem, Toggle, Txt } from "@/components/ui";
-import { changedMonths, chosenParts, isAutoOn, lastExport, setAuto } from "@/data/cashewSync";
+import { changedMonths, chosenParts, isAutoOn, lastExport } from "@/data/cashewSync";
 import { formatShortDate } from "@/lib/format";
 import { localISO } from "@/core/bs";
-import { change, refresh, useData, useSetting } from "@/store";
+import { switchTo, switchToCashew } from "./SourceCard";
+import { refresh, useData, useSetting } from "@/store";
 
 function when(iso: string): string {
   const d = new Date(iso);
@@ -50,9 +51,12 @@ export function CashewUpdates({ onFirst, busy }: { onFirst: () => void; busy: bo
     return <Card title="Update by itself" note="The app can bring in new Cashew exports without being asked. That needs the installed app (not Expo Go) on Android 11 or newer." />;
   }
   const turn = (on: boolean) => {
-    change((db) => void setAuto(db, on));
-    if (on && !mayReadDownloads()) askToReadDownloads();
-    else if (on) void updateFromExports().then(refresh);
+    if (!on) return void switchTo("self");
+    switchToCashew(() => {
+      switchTo("cashew");
+      if (!mayReadDownloads()) askToReadDownloads();
+      else void updateFromExports().then(refresh);
+    });
   };
   return (
     <Card title="Update by itself" note="Keep using Cashew. When you want this app up to date, export the data file there. It is brought in the next time you open this app.">

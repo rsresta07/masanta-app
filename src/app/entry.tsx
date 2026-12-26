@@ -1,4 +1,4 @@
-/** Add or edit one entry. Open it with /entry, or /entry?id=12 to edit entry 12. */
+/** Add or edit one entry. Open it with /entry, /entry?id=12 to edit entry 12, or /entry?check=3 for a payment to check. */
 import * as Haptics from "expo-haptics";
 import { Stack } from "expo-router/stack";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -9,16 +9,19 @@ import { AmountField } from "@/components/AmountField";
 import { Button, Card, Chips, confirm, Field, Problem, Screen, Select, Txt } from "@/components/ui";
 import { localISO } from "@/core/bs";
 import type { Entry, EntryInput, EntryKind, Frequency } from "@/core/types";
+import { addChecked, asEntry, findToCheck, type ToCheck } from "@/data/captured";
 import { addEntries, deleteEntry, getEntry, updateEntry } from "@/data/entries";
 import { listGoals } from "@/data/goals";
 import { addTag } from "@/data/planner";
 import { addDue, addRepeating } from "@/data/repeats";
-import { getSetting, setSetting } from "@/data/schema";
+import { getDb } from "@/data/phoneDb";
+import { getSetting, isCaptureOn, setSetting } from "@/data/schema";
 import { BucketPicker } from "@/features/BucketPicker";
 import { CategoryPicker } from "@/features/CategoryPicker";
 import { formatMoney, normaliseCurrency } from "@/lib/currency";
 import { formatNPR, parseAmount } from "@/lib/format";
 import { SAVINGS_BUCKET } from "@/lib/money";
+import { amountsHidden } from "@/lib/privacy";
 import { monthForDate, planQuickLine } from "@/lib/quickEntry";
 import { change, useData, useWorkspace } from "@/store";
 
@@ -42,40 +45,44 @@ const REPEATS: { value: Frequency | ""; label: string }[] = [
 const SAVE: Record<Type, string> = { expense: "Add spending", income: "Add income", saving: "Put into savings", lent: "Add money lent", borrowed: "Add money borrowed", transfer: "Move money" };
 
 export default function EntryScreen() {
-  const { id, type } = useLocalSearchParams<{ id?: string; type?: string }>();
+  const { id, type, check } = useLocalSearchParams<{ id?: string; type?: string; check?: string }>();
   const entry = useData((db) => (id ? getEntry(db, Number(id)) : null), [id]);
+  const [payment] = useState(() => (check ? findToCheck(getDb(), Number(check)) : null)); // read once: saving takes it off the list
   const [quick, setQuick] = useState(false);
   if (id && !entry) return <Screen><Txt>That entry no longer exists.</Txt></Screen>;
+  if (check && !payment) return <Screen><Txt>That payment was already dealt with.</Txt></Screen>;
   return (
     <Screen>
       <Stack.Screen options={{ title: entry ? "Edit entry" : "Add" }} />
-      {!entry ? <Chips options={[{ value: 0, label: "Form" }, { value: 1, label: "One line" }]} value={quick ? 1 : 0} onChange={(v) => setQuick(v === 1)} /> : null}
-      {quick ? <QuickLine /> : <EntryForm key={id ?? "new"} entry={entry} first={TYPES.find((t) => t.value === type)?.value} />}
+      {!entry && !payment ? <Chips options={[{ value: 0, label: "Form" }, { value: 1, label: "One line" }]} value={quick ? 1 : 0} onChange={(v) => setQuick(v === 1)} /> : null}
+      {quick ? <QuickLine /> : <EntryForm key={id ?? "new"} entry={entry} payment={payment} first={TYPES.find((t) => t.value === type)?.value} />}
     </Screen>
   );
 }
 
 const done = () => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 
-function EntryForm({ entry, first = "expense" }: { entry: Entry | null; first?: Type }) {
+function EntryForm({ entry, payment, first = "expense" }: { entry: Entry | null; payment: ToCheck | null; first?: Type }) {
+  const from: EntryInput | null = entry ?? (payment && asEntry(payment)); // what the form starts with
   const router = useRouter();
   const { months, rates } = useWorkspace();
   const lastAccount = useData((db) => getSetting(db, "last-account"));
   const goals = useData(listGoals);
+  const checked = useData(isCaptureOn);
   const back = !!entry && entry.amount < 0; // money given back
-  const [type, setType] = useState<Type>(entry ? (entry.bucket === SAVINGS_BUCKET ? "saving" : entry.kind) : first);
+  const [type, setType] = useState<Type>(from ? (from.bucket === SAVINGS_BUCKET ? "saving" : from.kind) : first);
   const kind: EntryKind = type === "saving" ? "expense" : type;
   const loan = type === "lent" || type === "borrowed";
   const [goal, setGoal] = useState(entry?.goal ?? "");
   const [repeat, setRepeat] = useState<Frequency | "">("");
-  const [otherSaving, setOtherSaving] = useState(type === "saving" && !!entry && !goals.some((g) => g.name.toLowerCase() === entry.category.toLowerCase()));
-  const [amount, setAmount] = useState(entry ? String(Math.abs(entry.amount)) : "");
-  const [category, setCategory] = useState(entry?.category ?? "");
-  const [bucket, setBucket] = useState(entry?.bucket && entry.bucket !== SAVINGS_BUCKET ? entry.bucket : "Fundamentals");
-  const [name, setName] = useState(entry && entry.name !== entry.category ? entry.name : "");
+  const [otherSaving, setOtherSaving] = useState(type === "saving" && !!from && !goals.some((g) => g.name.toLowerCase() === from.category.toLowerCase()));
+  const [amount, setAmount] = useState(from?.amount ? String(Math.abs(from.amount)) : "");
+  const [category, setCategory] = useState(from?.category ?? "");
+  const [bucket, setBucket] = useState(from?.bucket && from.bucket !== SAVINGS_BUCKET ? from.bucket : "Fundamentals");
+  const [name, setName] = useState(from && from.name !== from.category ? from.name : "");
   const [note, setNote] = useState(entry?.note ?? "");
-  const [date, setDate] = useState(entry?.date ?? localISO(new Date()));
-  const [accountPick, setAccount] = useState<string | null>(entry ? entry.account : null);
+  const [date, setDate] = useState(from?.date ?? localISO(new Date()));
+  const [accountPick, setAccount] = useState<string | null>(entry ? entry.account : from?.account || null);
   const [toPick, setTo] = useState(entry?.to_account ?? "");
   const [error, setError] = useState("");
 
@@ -91,6 +98,7 @@ function EntryForm({ entry, first = "expense" }: { entry: Entry | null; first?: 
     const input: EntryInput = { kind, category, name, amount: back ? -value : value, date, account, to_account: to, bucket: type === "saving" ? SAVINGS_BUCKET : bucket, note, goal: type === "transfer" || type === "saving" ? "" : goal };
     const problem = change((db) => {
       if (entry) return updateEntry(db, entry.id, input, rates);
+      if (payment) return void addChecked(db, payment, [input], rates);
       if (repeat && !loan && type !== "transfer") addRepeating(db, input, repeat, rates);
       else addEntries(db, [input], rates);
       setSetting(db, "last-account", account);
@@ -114,8 +122,9 @@ function EntryForm({ entry, first = "expense" }: { entry: Entry | null; first?: 
       ) : (
         <Chips wrap options={TYPES} value={type} onChange={(t) => { setType(t); setCategory(""); setGoal(""); setOtherSaving(false); setError(""); }} />
       )}
+      {payment?.text && !amountsHidden() ? <Txt kind="small" color="mutedText">{payment.text}</Txt> : null}
       <Card>
-        <AmountField label={`Amount in ${currency}`} autoFocus={!entry} value={amount} onChangeText={setAmount} big />
+        <AmountField label={`Amount in ${currency}`} autoFocus={!from?.amount} value={amount} onChangeText={setAmount} big />
         {kind === "transfer" ? (
           <>
             <Select label="From" value={account} options={options} onChange={setAccount} />
@@ -161,10 +170,10 @@ function EntryForm({ entry, first = "expense" }: { entry: Entry | null; first?: 
           />
         ) : null}
         <DateField label="Date" value={date} onChange={setDate} />
-        {!entry && !loan && type !== "transfer" ? (
+        {!entry && !payment && !loan && type !== "transfer" ? (
           <>
             <Select label="Repeats" value={repeat} options={REPEATS} onChange={setRepeat} />
-            {repeat ? <Txt kind="small" color="mutedText">A new entry is added by itself each time it is due{repeat === "weekly" ? "" : ", on the same day of the Nepali month"}. Stop it under Bills and limits.</Txt> : null}
+            {repeat ? <Txt kind="small" color="mutedText">{checked ? "It waits under Payments to check" : "A new entry is added by itself"} each time it is due{repeat === "weekly" ? "" : ", on the same day of the Nepali month"}. Stop it under Bills and limits.</Txt> : null}
           </>
         ) : null}
         {loan ? null : <Field label="Title (optional)" value={name} onChangeText={setName} placeholder={category || "Lunch"} />}

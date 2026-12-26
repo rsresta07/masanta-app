@@ -28,6 +28,7 @@ An entry can also be typed as one line, such as `coffee 150 #fun esewa`, and kep
 3. If one can't be added, for example without an exchange rate, the reason is shown and the app tries again next time.
 4. They wait while Cashew updates are on, because Cashew then says what was paid.
 5. Transfers, loans and entries that use a goal can't repeat.
+6. While [payments are captured](./payment-capture.md), a due entry is not added but waits under Payments to check.
 
 **Bills** in *Bills and limits* are different: the whole month's amount is added at the start of a month, as on the website.
 

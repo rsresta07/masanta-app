@@ -6,6 +6,7 @@ import type { Allowance, RecurringItem } from "../core/types";
 import { BUCKET_ORDER } from "../lib/buckets";
 import { UserError, type Db } from "./db";
 import { moveGoal } from "./goals";
+import { isCaptureOn } from "./schema";
 
 type Rule = Omit<RecurringItem, "id">;
 
@@ -92,7 +93,7 @@ export function addRule(db: Db, rule: Rule, now: Date) {
     db.run(`INSERT INTO recurring (kind, name, bucket, amount, frequency, due_day, due_month) VALUES (?, ?, ?, ?, ?, ?, ?)`, it.kind, it.name, it.bucket, it.amount, it.frequency, it.due_day, it.due_month);
     const m = monthOfDay(localDay(now));
     const month = db.get<{ id: number }>(`SELECT id FROM months WHERE name = ?`, monthLabel(m));
-    if (!month) return;
+    if (!month || isCaptureOn(db)) return; // then it waits to be checked on its next day
     // A month typed as one income total has no sources yet; keep that total as its own line.
     if (it.kind === "income") keepTypedIncome(db, month.id);
     applyItems(db, month.id, m, [it]);
@@ -100,7 +101,15 @@ export function addRule(db: Db, rule: Rule, now: Date) {
   });
 }
 
-export const deleteRule = (db: Db, id: number) => db.run(`DELETE FROM recurring WHERE id = ?`, id);
+export const dueKey = (r: Pick<Rule, "kind" | "name" | "bucket">) => `due:${r.kind}:${r.name.toLowerCase()}:${r.bucket}:`;
+
+/** Removes a rule, and what it left waiting to be checked. */
+export function deleteRule(db: Db, id: number) {
+  const r = db.get<Rule>(`SELECT kind, name, bucket FROM recurring WHERE id = ?`, id);
+  if (!r) return;
+  db.run(`DELETE FROM captured WHERE status = 'waiting' AND SUBSTR(key, 1, LENGTH(?)) = ?`, dueKey(r), dueKey(r));
+  db.run(`DELETE FROM recurring WHERE id = ?`, id);
+}
 
 /** Income typed as one total has no lines; give it one so the total stays the sum of its parts. */
 export function keepTypedIncome(db: Db, monthId: number) {

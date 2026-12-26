@@ -2,7 +2,7 @@
  * Takes over the payments that `modules/payment-capture` read from notifications while the app was closed.
  * Needs the installed app on Android: the module is null in Expo Go, on an iPhone and in the browser.
  */
-import native, { type PhoneApp } from "../modules/payment-capture";
+import native, { type Look, type PhoneApp } from "../modules/payment-capture";
 import { captureSources, storePayments } from "./data/captured";
 import { getDb } from "./data/phoneDb";
 import { getSetting, isCaptureOn } from "./data/schema";
@@ -16,20 +16,28 @@ export const listApps = async () => (await native?.listApps()) ?? [];
 export const sendersNow = (app: string) => native?.sendersNow(app) ?? [];
 
 let told = "";
-/** Tells the listener what to look for. Runs at start and after every change, so it does nothing when all is the same. */
-export function syncCapture() {
-  if (!native) return;
+/** Tells the listener what to look for, and says whether that is new. Runs at start and after every change. */
+export function syncCapture(): boolean {
+  if (!native) return false;
   try {
     const db = getDb();
     const sources = captureSources(db).map(({ app, sender }) => ({ app, sender }));
     const args = [isCaptureOn(db), Number(getSetting(db, "capture-since")) || 0, sources] as const;
     const next = JSON.stringify([...args, native.isAllowed()]);
-    if (next === told) return;
+    if (next === told) return false;
     native.configure(...args);
     told = next;
+    return true;
   } catch (e) {
     console.error(e); // it runs at every start, so it must not throw
   }
+  return false;
+}
+
+/** What the phone shows now, read again. Null when payments are not read from notifications. */
+export async function lookAgain(): Promise<Look | null> {
+  if (!native || !isCaptureOn(getDb()) || !native.isAllowed()) return null;
+  return native.lookAgain();
 }
 
 let busy = false;
@@ -38,6 +46,8 @@ export async function collectPayments(): Promise<boolean> {
   if (!native || busy) return false;
   busy = true;
   try {
+    // A sender may have been chosen after its message came, or Android had stopped the listener.
+    await lookAgain().catch(console.error);
     const list = await native.waiting();
     if (!list.length) return false;
     const added = storePayments(getDb(), list, new Date());

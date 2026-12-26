@@ -1,14 +1,14 @@
 /** Everything reading payments needs: access, the apps to read, and which account each one is about. */
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { canCapture, listApps, mayReadPayments, openAccess, openAppInfo, sendersNow, type PhoneApp } from "@/capture";
+import { canCapture, listApps, lookAgain, mayReadPayments, openAccess, openAppInfo, sendersNow, type PhoneApp } from "@/capture";
 import { Plus, Trash2 } from "@/components/icons";
 import { Button, Chips, Field, IconButton, Line, Problem, Row, Select, Sheet, Txt } from "@/components/ui";
 import { localISO } from "@/core/bs";
 import { pickCurrentMonth } from "@/core/types";
-import { addSource, captureSources, lastCaptured, removeSource, setSourceAccount, type CaptureSource } from "@/data/captured";
+import { addSource, captureSources, lastCaptured, removeSource, setSourceAccount, whatWasSeen, type CaptureSource } from "@/data/captured";
 import { formatDay } from "@/lib/format";
-import { change, useData, useWorkspace } from "@/store";
+import { change, takePayments, useData, useWorkspace } from "@/store";
 
 const useAccounts = () => [{ value: "", label: "No account" }, ...(pickCurrentMonth(useWorkspace().months)?.accounts ?? []).map((a) => ({ value: a.account, label: a.account }))];
 
@@ -17,8 +17,21 @@ export function CaptureSetup() {
   const sources = useData(captureSources);
   const last = useData(lastCaptured);
   const accounts = useAccounts();
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<"sms" | "app" | null>(null);
   const [error, setError] = useState("");
+  const [seen, setSeen] = useState("");
+  const check = async () => {
+    setSeen("");
+    setError("");
+    try {
+      const look = await lookAgain();
+      await takePayments();
+      if (look) setSeen(whatWasSeen(sources, look));
+    } catch (e) {
+      console.error(e);
+      setError("The phone did not let Masanta look at the notifications. Try again.");
+    }
+  };
   if (!canCapture) return null;
   return (
     <>
@@ -45,12 +58,15 @@ export function CaptureSetup() {
           <Line />
         </View>
       ))}
-      {!sources.length ? <Txt color="mutedText">No app chosen yet, so nothing is read.</Txt> : null}
+      {!sources.length ? <Txt color="mutedText">No bank or wallet chosen yet, so nothing is read.</Txt> : null}
       <Problem text={error} />
-      <Button small variant="secondary" icon={Plus} title="Add a bank or wallet" onPress={() => setAdding(true)} />
+      <Button small variant="secondary" icon={Plus} title="Add a bank that sends SMS" onPress={() => setAdding("sms")} />
+      <Button small variant="secondary" icon={Plus} title="Add a banking app or wallet" onPress={() => setAdding("app")} />
       {allowed && sources.length ? <Txt kind="small" color="mutedText">{last ? `Last payment seen: ${formatDay(localISO(new Date(last)))}. If newer ones are missing, let Masanta run in the background in the phone's battery settings.` : "No payment seen yet."}</Txt> : null}
-      <Sheet open={adding} onClose={() => setAdding(false)} title="Add a bank or wallet">
-        {adding ? <AddSource onDone={() => setAdding(false)} /> : null}
+      {allowed && sources.length ? <Button small variant="ghost" title="Check my notifications now" onPress={() => void check()} /> : null}
+      {seen ? <Txt kind="small">{seen}</Txt> : null}
+      <Sheet open={!!adding} onClose={() => setAdding(null)} title={adding === "sms" ? "Add a bank that sends SMS" : "Add a banking app or wallet"}>
+        {adding ? <AddSource sms={adding === "sms"} onDone={() => setAdding(null)} /> : null}
       </Sheet>
     </>
   );
@@ -58,7 +74,7 @@ export function CaptureSetup() {
 
 const SHOWN = 12;
 
-function AddSource({ onDone }: { onDone: () => void }) {
+function AddSource({ sms, onDone }: { sms: boolean; onDone: () => void }) {
   const accounts = useAccounts();
   const [apps, setApps] = useState<PhoneApp[] | null>(null);
   const [search, setSearch] = useState("");
@@ -68,37 +84,46 @@ function AddSource({ onDone }: { onDone: () => void }) {
   const [account, setAccount] = useState("");
   const [error, setError] = useState("");
   useEffect(() => {
-    listApps().then(setApps, (e) => {
+    const show = (list: PhoneApp[]) => {
+      setApps(list);
+      const texts = sms ? (list.find((a) => a.sms) ?? null) : null;
+      setApp(texts);
+      if (texts) setSenders(sendersNow(texts.app));
+    };
+    listApps().then(show, (e) => {
       console.error(e);
       setApps([]);
       setError("The phone did not give a list of its apps. Close this and try again.");
     });
-  }, []);
+  }, [sms]);
 
   const pick = (a: PhoneApp) => {
     setApp(a);
     setSender("");
-    setSenders(a.texting ? sendersNow(a.app) : []);
+    setSenders(sms || a.texting ? sendersNow(a.app) : []);
     setAccount(accounts.find((x) => x.value && a.label.toLowerCase().includes(x.value.toLowerCase()))?.value ?? "");
   };
   const from = (s: string) => {
     setSender(s);
     setError("");
   };
+  // Without a sender, private messages would be looked at too.
+  const asks = sms || !!app?.texting;
   const save = () => {
     if (!app) return;
-    if (app.texting && !sender.trim()) return setError("Enter who the messages are from, so private ones are left alone.");
+    if (asks && !sender.trim()) return setError("Enter who the messages are from, so private ones are left alone.");
     const s: CaptureSource = { app: app.app, label: app.label, sender: sender.trim(), account };
     const problem = change((db) => addSource(db, s));
     if (problem) setError(problem);
     else onDone();
   };
 
+  if (sms && !apps) return <Txt color="mutedText">Looking for your messages app...</Txt>;
   if (!app) {
     const found = (apps ?? []).filter((a) => a.label.toLowerCase().includes(search.trim().toLowerCase()));
     return (
       <>
-        <Txt color="mutedText">Choose the app that tells you about payments. For a bank that sends text messages, choose your messages app.</Txt>
+        <Txt color="mutedText">{sms ? "Choose the app where you read your SMS." : "Choose the app that tells you about payments."}</Txt>
         <Field placeholder="Find an app" value={search} onChangeText={setSearch} autoCapitalize="none" />
         <Problem text={error} />
         <View>
@@ -116,16 +141,16 @@ function AddSource({ onDone }: { onDone: () => void }) {
   return (
     <>
       <Txt bold>{app.label}</Txt>
-      {app.texting ? (
+      {asks ? (
         <>
-          <Field label="Messages from" placeholder="The sender, as your messages app shows it" value={sender} onChangeText={from} autoCapitalize="none" autoCorrect={false} />
+          <Field label="Sender name" placeholder="For example MY_BANK, as shown above its messages" value={sender} onChangeText={from} autoCapitalize="none" autoCorrect={false} />
           {senders.length ? (
             <>
               <Txt kind="small" color="mutedText">In your notifications now</Txt>
               <Chips wrap options={senders.map((s) => ({ value: s, label: s }))} value={sender} onChange={from} />
             </>
           ) : null}
-          <Txt kind="small" color="mutedText">Only messages from this sender are read. Add the app again for another bank.</Txt>
+          <Txt kind="small" color="mutedText">Only messages from this sender are read. For another bank, add it the same way.</Txt>
         </>
       ) : null}
       <Select label="Money moves in" value={account} options={accounts} onChange={setAccount} />

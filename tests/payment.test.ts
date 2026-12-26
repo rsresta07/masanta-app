@@ -19,6 +19,8 @@ const READS: [text: string, amount: number | null, direction: string, name: stri
   ["NPR500 spent at Bhatbhateni", 500, "out", "Bhatbhateni"],
   ["Balance loaded\nRs. 1000 loaded to your wallet.", 1000, "in", ""],
   ["रु. 250 paid to Momo Ghar", 250, "out", "Momo Ghar"],
+  ["Dear Customer, Your #12340001 has been credited by NPR 25,000.00 on 26/12/26. Remarks:CIPS//ACCOUNTFT:Hari Example/Sal\n-Laxmi Sunrise", 25000, "in", "Hari Example"],
+  ["Dear Customer, Your #12340001 has been debited by NPR 640.00 on 26/12/26. Remarks:QR123/45\n-Laxmi Sunrise", 640, "out", ""],
   ["Rs. 400 sent to Asha. Rs. 900 sent to Bina.", null, "out", ""], // two payments: never guess
 ];
 test("amount, direction and name are read from the usual wordings", () => {

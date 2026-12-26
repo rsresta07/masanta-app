@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.provider.Telephony
 import android.service.notification.NotificationListenerService
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.kotlin.exception.Exceptions
@@ -41,14 +42,15 @@ class PaymentCaptureModule : Module() {
       open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
     }
 
-    // Every app with an icon, and whether it is one for text messages, which needs a sender too.
+    // Every app with an icon, whether it is one for messages, which needs a sender too, and which one gets the SMS.
     AsyncFunction("listApps") {
       val pm = context.packageManager
       val texting = pm.queryIntentActivities(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")), 0).map { it.activityInfo.packageName }.toSet()
+      val sms = Telephony.Sms.getDefaultSmsPackage(context)
       pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
         .distinctBy { it.activityInfo.packageName }
         .filter { it.activityInfo.packageName != context.packageName }
-        .map { mapOf("app" to it.activityInfo.packageName, "label" to it.loadLabel(pm).toString(), "texting" to (it.activityInfo.packageName in texting)) }
+        .map { mapOf("app" to it.activityInfo.packageName, "label" to it.loadLabel(pm).toString(), "texting" to (it.activityInfo.packageName in texting || it.activityInfo.packageName == sms), "sms" to (it.activityInfo.packageName == sms)) }
         .sortedBy { (it["label"] as String).lowercase() }
     }
 
@@ -56,10 +58,20 @@ class PaymentCaptureModule : Module() {
 
     Function("configure") { on: Boolean, since: Double, sources: List<Map<String, String>> ->
       CaptureConfig(context).save(on, since.toLong(), sources)
-      // Android sometimes leaves the listener stopped after an update of the app.
-      if (on && PaymentListener.current == null && NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)) {
+    }
+
+    // Reads what is in the notification list now, and says what became of each message from a chosen app.
+    AsyncFunction("lookAgain") {
+      val seen = try {
+        PaymentListener.lookAgain()
+      } catch (_: SecurityException) {
+        null // access was just taken away
+      }
+      // Android sometimes leaves the listener stopped, for example after an update of the app.
+      if (seen == null && CaptureConfig(context).on && NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)) {
         NotificationListenerService.requestRebind(listener())
       }
+      mapOf("running" to (seen != null), "seen" to (seen ?: emptyList()))
     }
 
     AsyncFunction("waiting") { PaymentQueue.of(context).all() }

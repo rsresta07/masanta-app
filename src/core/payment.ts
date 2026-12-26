@@ -56,7 +56,13 @@ function nameOf(text: string, direction: Payment["direction"]): string {
   }
   // "Ram Thapa has sent you Rs. 500"
   const who = direction === "in" ? /^([A-Z][\w. ]{1,38}?) (?:has |have )?(?:sent|paid|transferred)\b/.exec(text)?.[1] : undefined;
-  return who && !NO_NAME.test(who) ? who.trim() : "";
+  return who && !NO_NAME.test(who) ? who.trim() : remarkOf(text);
+}
+
+/** "Remarks:CIPS//ACCOUNTFT:Hari Example/Sal": the codes are in capitals or hold digits, the name does not. */
+function remarkOf(text: string): string {
+  const parts = /\bremarks?\s*[:-]\s*([^\n]+)/i.exec(text)?.[1].split(/[/:|,;]+/) ?? [];
+  return parts.map((p) => p.replace(/\s+-.*$/, "").replace(/\.$/, "").trim()).find((p) => p.length >= 3 && /[a-z]/.test(p) && !/\d/.test(p) && !NO_NAME.test(p))?.slice(0, 40).trim() ?? "";
 }
 
 /** Null when the message is not about a payment at all, so it is not kept. */

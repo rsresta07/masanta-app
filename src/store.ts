@@ -91,10 +91,14 @@ export function wakeUp() {
   shown = now;
   syncCapture();
   updateFromExports().then((changed) => changed && refresh(), console.error);
-  collectPayments().then((changed) => changed && refresh(), console.error);
+  takePayments();
 }
 
-onChange(syncCapture);
+/** Payments to check that the phone has noted since the last look. */
+export const takePayments = () => collectPayments().then((changed) => changed && refresh(), console.error);
+
+// After choosing a sender, its message may still be in the notification list.
+onChange(() => void (syncCapture() && takePayments()));
 
 // ---- preferences ----
 export type ThemeChoice = "system" | "light" | "dark";

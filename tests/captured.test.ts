@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { pickCurrentMonth } from "../src/core/types";
 import { exportBackup, parseBackup, restoreBackup } from "../src/data/backup";
-import { addAsMove, addChecked, addSource, asEntry, dismiss, forgetCaptured, isClear, setSpendingSource, spendingSource, storePayments, toCheck, undoDismiss, waitForBills } from "../src/data/captured";
+import { addAsMove, addChecked, addSource, asEntry, dismiss, forgetCaptured, isClear, setSpendingSource, spendingSource, storePayments, toCheck, undoDismiss, waitForBills, whatWasSeen } from "../src/data/captured";
 import { isAutoOn } from "../src/data/cashewSync";
 import type { Db } from "../src/data/db";
 import { addEntries, listEntries } from "../src/data/entries";
@@ -42,6 +42,24 @@ test("a payment is stored once, only from a chosen source and only after switchi
   const no = [bank("Rs. 300 paid to A", at(10, 29)), { ...p, key: "x1", sender: "Mum" }, { ...p, key: "x2", app: "other" }, { ...p, key: "x3", text: "Your OTP is 1234 for Rs. 300 paid" }];
   assert.equal(storePayments(db, no, at(10, 30)), 0);
   assert.equal(spent(db, NOW), 0); // nothing counts before it is checked
+});
+
+test("a sender is found however it is written, and invisible marks do not matter", () => {
+  const db = ready();
+  const from = (sender: string) => ({ ...bank("Rs. 300 paid to Himal Mart", at(10, 30)), sender });
+  for (const s of ["MY_BANK", "My Bank", "my-bank ", "\u2068MY_BANK\u2069"]) assert.equal(storePayments(db, [from(s)], at(10, 30)), 1, s);
+  for (const s of ["MY_BANK2", "BANK", "", "__"]) assert.equal(storePayments(db, [from(s)], at(10, 30)), 0, s);
+  assert.throws(() => addSource(db, { app: "sms", label: "Messages", sender: "my bank", account: "" }), /already on the list/);
+});
+
+test("checking the notifications says why nothing came", () => {
+  const list = [{ app: "sms", label: "Messages", sender: "MY_BANK", account: "" }];
+  const say = (...seen: [string, string][]) => whatWasSeen(list, { running: true, seen: seen.map(([sender, why]) => ({ app: "sms", sender, why })) });
+  assert.match(whatWasSeen(list, { running: false, seen: [] }), /asked to start again/);
+  assert.match(say(), /no notification from MY_BANK/);
+  assert.match(say(["OTHER", "sender"]), /from OTHER\. None/);
+  assert.match(say(["MY_BANK", "early"], ["OTHER", "sender"]), /1 from before you switched this on/);
+  assert.match(say(["MY_BANK", "kept"], ["MY_BANK", "amount"]), /1 with an amount.*1 without an amount/);
 });
 
 test("adding a payment counts it once, erases its message and remembers the category", () => {

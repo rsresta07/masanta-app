@@ -41,7 +41,8 @@ class PaymentListener : NotificationListenerService() {
     }
   }
 
-  private fun look(sbn: StatusBarNotification) {
+  /** Keeps the payments in one notification. Says of each message in it what became of it, for `lookAgain`. */
+  private fun look(sbn: StatusBarNotification, tell: (sender: String, why: String) -> Unit = { _, _ -> }) {
     val config = CaptureConfig(this)
     if (!config.on || sbn.packageName == packageName) return
     val sources = config.sources.filter { it.app == sbn.packageName }
@@ -49,10 +50,17 @@ class PaymentListener : NotificationListenerService() {
     if (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return // repeats what its parts say
 
     for (m in messagesOf(sbn)) {
-      if (m.at < config.since) continue
-      if (sources.none { it.sender.isEmpty() || it.sender.equals(m.sender.trim(), ignoreCase = true) }) continue
-      if (!MONEY.containsMatchIn(m.text) || CODE.containsMatchIn(m.text)) continue
-      PaymentQueue.of(this).add(keyOf(sbn.packageName, m), sbn.packageName, m.sender.trim(), m.text.take(MAX_TEXT), m.at)
+      val sender = clean(m.sender)
+      val text = clean(m.text)
+      val why = when {
+        sources.none { it.sender.isEmpty() || nameKey(it.sender) == nameKey(sender) } -> "sender"
+        m.at < config.since -> "early"
+        CODE.containsMatchIn(text) -> "code"
+        !MONEY.containsMatchIn(text) -> "amount"
+        else -> "kept"
+      }
+      if (why == "kept") PaymentQueue.of(this).add(keyOf(sbn.packageName, m), sbn.packageName, sender, text.take(MAX_TEXT), m.at)
+      tell(sender, why)
     }
   }
 
@@ -66,6 +74,29 @@ class PaymentListener : NotificationListenerService() {
     @Volatile
     var current: PaymentListener? = null
       private set
+
+    /** Invisible marks that apps for messages put around names and numbers. */
+    private val MARKS = Regex("[\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2069\\uFEFF]")
+    private fun clean(s: String) = s.replace(MARKS, "").trim()
+
+    /** "LAXMI_ALERT", "Laxmi Alert" and "laxmi-alert" are one sender. The same as `nameKey` in src/data/captured.ts. */
+    private fun nameKey(s: String): String {
+      val name = clean(s).lowercase()
+      return name.filter { it.isLetterOrDigit() }.ifEmpty { name }
+    }
+
+    /**
+     * Looks at what is in the notification list now: a sender may have been chosen after its message came. A message
+     * keeps its key, so none is added twice. Null when Android does not have the listener running.
+     */
+    fun lookAgain(): List<Map<String, String>>? {
+      val listener = current ?: return null
+      return buildList {
+        listener.activeNotifications?.forEach { sbn ->
+          listener.look(sbn) { sender, why -> add(mapOf("app" to sbn.packageName, "sender" to sender, "why" to why)) }
+        }
+      }
+    }
 
     private data class Message(val sender: String, val text: String, val at: Long)
 
@@ -99,7 +130,7 @@ class PaymentListener : NotificationListenerService() {
       try {
         current?.activeNotifications.orEmpty()
           .filter { it.packageName == app && it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }
-          .flatMap { messagesOf(it) }.map { it.sender.trim() }.filter { it.isNotEmpty() }.distinct().take(20)
+          .flatMap { messagesOf(it) }.map { clean(it.sender) }.filter { it.isNotEmpty() }.distinct().take(20)
       } catch (e: Exception) {
         emptyList()
       }

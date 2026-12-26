@@ -41,17 +41,21 @@ src/app/captured.tsx      Payments to check: add, edit first, or dismiss
 
 1. Choose **From payment notifications**. Coming from Cashew, it offers to bring in the newest export first.
 2. Give access to notifications. If Android says "Restricted setting": App info, three dots, Allow restricted settings, then try again.
-3. Add each bank and wallet, and the account its money moves in. An app for text messages needs a sender too.
+3. Add each bank and wallet, and the account its money moves in. **Add a bank that sends SMS** opens the phone's SMS app and asks for the sender name, or lets you tap one that is in your notifications now. **Add a banking app or wallet** lists the other apps.
 
 **One source at a time.** Typing, Cashew or notifications: choosing one switches the others off, so no payment is counted by two. You can always type an entry as well.
 
 **What is read**
 
 - Only messages with an amount, from a chosen app or sender. Messages with login codes are never stored.
+- The notification list is read again each time the app comes to the front and after a sender is chosen, so a message that came just before is not lost. Only while it is still in the list.
+- A sender matches without regard to capitals, spaces and signs: `LAXMI_ALERT` is `Laxmi Alert`.
 - Failed payments, offers and plain balances are left out.
 - If more than one amount could be meant, the amount stays empty.
 - The category comes from the last entry with the same name.
 - A message is erased as soon as you add or dismiss it.
+
+**Nothing shows up?** *Check my notifications now* in Settings looks again and says what became of each message: kept, another sender, from before it was switched on, a login code, or no amount.
 
 **What the list points out**
 
@@ -70,6 +74,7 @@ src/app/captured.tsx      Payments to check: add, edit first, or dismiss
 - The wordings it knows are examples. Banks differ and change theirs; what is not recognised as a payment is not shown.
 - Payments show up when the app is opened, not at once.
 - Some phones stop background work to save battery. Settings shows when the last payment was seen.
+- Android 15 and newer can hide the text of a message they take for a login code. It then has no amount and can't be read.
 - Only notifications: older messages in the inbox are not read, and cash has to be typed.
 - Undoing "Erase all data" does not bring back payments to check.
 

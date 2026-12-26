@@ -31,7 +31,12 @@ export interface RawPayment {
 
 export const captureSources = (db: Db) => JSON.parse(getSetting(db, "capture-sources") || "[]") as CaptureSource[];
 export const setSources = (db: Db, list: CaptureSource[]) => setSetting(db, "capture-sources", JSON.stringify(list));
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+/** "LAXMI_ALERT" and "Laxmi Alert" are one sender. The same as `nameKey` in PaymentListener.kt. */
+const nameKey = (s: string) => {
+  const name = s.replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, "").trim().toLowerCase();
+  return name.replace(/[^\p{L}\p{Nd}]/gu, "") || name;
+};
+const same = (a: string, b: string) => nameKey(a) === nameKey(b);
 export const sourceOf = (list: CaptureSource[], p: { app: string; sender: string }) => list.find((s) => s.app === p.app && (!s.sender || same(s.sender, p.sender)));
 
 export function addSource(db: Db, s: CaptureSource) {
@@ -41,6 +46,25 @@ export function addSource(db: Db, s: CaptureSource) {
 }
 export const removeSource = (db: Db, s: CaptureSource) => setSources(db, captureSources(db).filter((x) => !(x.app === s.app && same(x.sender, s.sender))));
 export const setSourceAccount = (db: Db, s: CaptureSource, account: string) => setSources(db, captureSources(db).map((x) => (x.app === s.app && same(x.sender, s.sender) ? { ...x, account } : x)));
+
+/** In words, what a look at the notifications found. `seen` holds only messages from the chosen apps. */
+export function whatWasSeen(list: CaptureSource[], look: { running: boolean; seen: { app: string; sender: string; why: string }[] }): string {
+  if (!look.running) return "Android had stopped reading notifications and was asked to start again. Wait a few seconds and check once more. If this stays, turn the access off and on in the phone's settings.";
+  const mine = look.seen.filter((s) => s.why !== "sender");
+  if (!mine.length) {
+    const others = [...new Set(look.seen.map((s) => s.sender).filter(Boolean))].slice(0, 5);
+    if (others.length) return `Your notifications now are from ${others.join(", ")}. None of them is a sender you chose.`;
+    return `There is no notification from ${[...new Set(list.map((s) => s.sender || s.label))].join(" or ")} right now. Only what is still in your notifications can be read.`;
+  }
+  const n = (why: string) => mine.filter((s) => s.why === why).length;
+  const parts = [
+    n("kept") && `${n("kept")} with an amount. New ones about a payment are under Payments to check`,
+    n("early") && `${n("early")} from before you switched this on, so left out`,
+    n("code") && `${n("code")} with a login code, never read`,
+    n("amount") && `${n("amount")} without an amount that can be read. Newer Android versions hide the text of messages they take for a login code`,
+  ].filter(Boolean);
+  return `Seen now: ${parts.join(". ")}.`;
+}
 
 const KEEP_DAYS = 90;
 

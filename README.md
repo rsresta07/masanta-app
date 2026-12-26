@@ -9,6 +9,7 @@ This is the phone app, made with Expo and React Native. It works offline, with n
 - Predicts this month and next month from your own past, with Dashain and Tihar taken into account
 - Tracks spending, income, transfers, loans, goals and accounts in several currencies
 - Adds entries that repeat by itself
+- Reminds you of bills, limits, the end of the month and backups
 - Plans ahead: bills, limits, debts, cash flow, net worth
 - Reads Cashew exports, on Android by itself
 - Saves a backup that the website can open too
@@ -86,6 +87,7 @@ Before pushing: `npm run typecheck && npm run lint && npm test && npx expo-docto
 | [Forecast](./docs/forecast.md) | Which file mirrors which in the API |
 | [Cashew updates](./docs/cashew-updates.md) | First import, and updating by itself |
 | [App lock](./docs/app-lock.md) | Fingerprint, face or PIN, and when it asks |
+| [Notifications](./docs/notifications.md) | What the phone reminds you of, and when |
 | [Backup](./docs/backup.md) | Saving, restoring, undo |
 | [Build and share](./docs/build-and-share.md) | APK, signing, releases |
 | [Decision 1: lock, payment capture, notifications](./docs/adr/0001-lock-capture-notifications.md) | Why they work this way, and what is built |

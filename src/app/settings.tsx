@@ -9,6 +9,7 @@ import { getDb } from "@/data/phoneDb";
 import { ratesDate, refreshRates } from "@/data/rates";
 import { clearAll, getSetting } from "@/data/schema";
 import { LockCard } from "@/features/LockCard";
+import { NoticesCard } from "@/features/NoticesCard";
 import { pickFile, saveBackup } from "@/files";
 import { formatShortDate } from "@/lib/format";
 import { change, errorText, refresh, setTheme, useData, useSetting, wakeUp, type ThemeChoice } from "@/store";
@@ -94,10 +95,10 @@ export default function Settings() {
       <Problem text={error} />
       <Card title="Theme"><Chips options={THEMES} value={theme} onChange={setTheme} /></Card>
       <LockCard />
+      <NoticesCard />
       <Card title="Backup" note={`Your data lives on this phone. If the phone is lost or the app is removed, a backup file is the sure way back. ${lastBackup ? `Last saved ${formatShortDate(lastBackup)}.` : "None saved yet."}`}>
         <Button title="Save a backup" disabled={busy} onPress={() => void backUp()} />
         <Button title="Restore a backup" variant="secondary" disabled={busy} onPress={() => void restore()} />
-        <Txt kind="small" color="mutedText">Android may also keep a copy in your Google account, if backups are on in the phone&apos;s settings.</Txt>
         <Txt kind="small" color="mutedText">Backups from the web app work here too, and the other way round.</Txt>
         {canUndo ? <Button title="Undo the last replace or erase" variant="ghost" onPress={undo} /> : null}
       </Card>

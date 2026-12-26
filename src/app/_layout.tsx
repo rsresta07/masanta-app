@@ -10,7 +10,9 @@ import { AppState, useColorScheme } from "react-native";
 import { EyeButton } from "@/components/EyeButton";
 import { NavBar } from "@/components/NavBar";
 import { LockCover } from "@/features/LockCover";
+import { NoticeTaps } from "@/features/NoticeTaps";
 import { cameBack, loadLock, wentAway } from "@/lock";
+import { canNotify, planSoon, startNotices } from "@/notices";
 import { loadPreferences, wakeUp } from "@/store";
 import { useColors } from "@/theme";
 
@@ -19,6 +21,7 @@ export { Crash as ErrorBoundary } from "@/features/Crash";
 
 loadPreferences();
 loadLock();
+startNotices();
 
 export default function RootLayout() {
   const c = useColors();
@@ -28,6 +31,7 @@ export default function RootLayout() {
     const front = () => {
       cameBack();
       wakeUp();
+      planSoon(); // another day may have started
     };
     front();
     const sub = AppState.addEventListener("change", (state) => {
@@ -56,6 +60,7 @@ export default function RootLayout() {
         <Stack.Screen name="settings" options={{ title: "Settings" }} />
       </Stack>
       <NavBar />
+      {canNotify ? <NoticeTaps /> : null}
       <LockCover />
     </ThemeProvider>
   );

@@ -22,7 +22,7 @@ Every file in `src/app/` is a screen. New to that idea? Read [Learn Expo](./LEAR
 | Bills and limits | [bills.tsx](../src/app/bills.tsx) | What repeats, and limits per category |
 | Categories | [categories.tsx](../src/app/categories.tsx) | Icon, color, type |
 | Import from Cashew | [import.tsx](../src/app/import.tsx) | First import, and automatic updates |
-| Settings | [settings.tsx](../src/app/settings.tsx) | Theme, [lock](./app-lock.md), backup, exchange rates, starting over |
+| Settings | [settings.tsx](../src/app/settings.tsx) | Theme, [lock](./app-lock.md), [notifications](./notifications.md), backup, exchange rates, starting over |
 
 ---
 
@@ -34,6 +34,7 @@ _layout.tsx              Stack: screens on top of each other
 ├── entry                opens from below
 ├── all other screens    from More
 ├── NavBar               drawn once, so it stays under every page
+├── NoticeTaps           shows nothing; opens the page a notification is about
 └── LockCover            drawn once, over everything while locked
 ```
 

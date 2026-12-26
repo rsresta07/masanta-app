@@ -89,9 +89,15 @@ const WORTH_KEEPING = 20; // entries
 
 /** Whether to remind the person to save a backup. Not while Cashew has the same data anyway. */
 export function backupDue(db: Db, now: Date): boolean {
+  const day = backupDay(db, now);
+  return day !== null && day <= localDay(now);
+}
+
+/** The day the next backup is due, which may be past. Null when there is nothing to remind about. */
+export function backupDay(db: Db, now: Date): number | null {
+  if (getSetting(db, "cashew-auto") === "1" || db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM entries`)!.n < WORTH_KEEPING) return null;
   const last = [getSetting(db, "last-backup"), getSetting(db, "backup-later")].sort()[1];
-  if (last && localDay(now) - toDay(last) < REMIND_AFTER) return false;
-  return getSetting(db, "cashew-auto") !== "1" && db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM entries`)!.n >= WORTH_KEEPING;
+  return last ? toDay(last) + REMIND_AFTER : localDay(now);
 }
 
 /** Reads a backup file's text, or says it is not one. */

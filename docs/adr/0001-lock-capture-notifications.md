@@ -1,6 +1,6 @@
 # ADR-0001: App lock, payment capture and notifications
 
-**Status:** Accepted. The lock is built; the rest is not.
+**Status:** Accepted. The lock and the notifications are built; payment capture is not.
 **Date:** 2026-12-26
 **Decider:** the owner
 **Applies to:** the phone app only
@@ -105,7 +105,7 @@ The same groups as the web, each with its own switch:
 | Budget and limits | At 80% and 100%, once each per month |
 | Nothing added | After 3 days and after 7, in the evening |
 | End of the month | The last two days of the Nepali month |
-| Backup | When the reminder on Home is due |
+| Backup | A month after the last one |
 
 - The plan is made again at each start and after changes: cancel all, then schedule the next 30 days.
 - Texts never hold amounts, because they show on the lock screen.
@@ -145,7 +145,7 @@ A covers wallets and banks in one way. Its weakness is that a missed notificatio
 ## Order of work
 
 1. [x] Lock and its Settings card
-2. [ ] Notifications and their Settings card
+2. [x] Notifications and their Settings card
 3. [ ] Collect 10 to 20 real messages, with names, numbers and amounts replaced
 4. [ ] `core/payment.ts` and its tests
 5. [ ] The Kotlin module, the `captured` table and "Payments to check"

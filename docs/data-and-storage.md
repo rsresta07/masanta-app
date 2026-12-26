@@ -46,6 +46,7 @@ screen
 |---|---|
 | `theme`, `hide-amounts` | Look |
 | `app-lock`, `app-lock-after` | [App lock](./app-lock.md) |
+| `notices`, `notices-off`, `notices-said` | [Notifications](./notifications.md) |
 | `last-account`, `quick-lines` | The account used last, and lines kept for one tap |
 | `last-backup`, `backup-later` | When to remind about a backup |
 | `safety-copy` | Everything as it was before the last restore, erase or replacing import |
@@ -63,6 +64,7 @@ screen
 2. Adds repeating entries that came due.
 3. Updates the screens, only if something can differ.
 4. Looks for a newer Cashew export, when that is switched on.
+5. Plans the [notifications](./notifications.md) again.
 
 None of it may throw, or the app would close each time it is opened.
 

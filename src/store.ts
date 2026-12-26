@@ -26,6 +26,9 @@ const subscribe = (fn: () => void) => {
   return () => void listeners.delete(fn);
 };
 
+/** Runs after every change. For what follows the data without being a screen, such as notifications. */
+export const onChange = subscribe;
+
 export function refresh() {
   version++;
   listeners.forEach((fn) => fn());

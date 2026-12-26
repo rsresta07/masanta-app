@@ -1,0 +1,56 @@
+# Entries, Accounts and Goals (Phone app)
+
+One entry moves the month, the account and the goal together. The rules are those of the server.
+
+API side: [Entries and categories](https://github.com/rsresta07/masanta-api/blob/main/docs/entries-and-categories.md), [Goals and accounts](https://github.com/rsresta07/masanta-api/blob/main/docs/goals-and-accounts.md).
+
+---
+
+## 1. Kinds of entry
+
+| On screen | Saved as |
+|---|---|
+| Spending, Income, Transfer, Lent, Borrowed | `expense`, `income`, `transfer`, `lent`, `borrowed` |
+| To a goal | `expense` in the bucket `Future You` |
+
+An entry can also be typed as one line, such as `coffee 150 #fun esewa`, and kept for one tap.
+
+---
+
+## 2. Workflows & Edge Cases
+
+**Saving** (`insertEntry`): the entry is checked, then the month, the account, the goal and every later month change in one step. Editing takes the old version out first. Deleting puts everything back.
+
+**Entries that repeat** (only in this app)
+
+1. *Repeats* on the add screen saves the entry and a rule that starts on its date.
+2. Each time the app opens, the ones that came due are added on their own days, by the Nepali calendar.
+3. If one can't be added, for example without an exchange rate, the reason is shown and the app tries again next time.
+4. They wait while Cashew updates are on, because Cashew then says what was paid.
+5. Transfers, loans and entries that use a goal can't repeat.
+
+**Bills** in *Bills and limits* are different: the whole month's amount is added at the start of a month, as on the website.
+
+**Accounts**
+
+- *Money to spend* off makes it a savings account: it stays out of what you can spend.
+- *Show on Home* off only hides it from the row on Home. It still counts, and can be picked everywhere.
+- A corrected balance can also correct what the month started with.
+
+**Goals** are shown apart from account balances and are never part of spending.
+
+---
+
+## 3. Current Scope & Limitations
+
+- A goal can't be renamed.
+- Sharing a budget and bank CSV import exist only on the website.
+
+---
+
+## 4. Source Files Reference
+
+* [src/data/entries.ts](../src/data/entries.ts), [src/data/repeats.ts](../src/data/repeats.ts), [src/data/recurring.ts](../src/data/recurring.ts)
+* [src/data/accounts.ts](../src/data/accounts.ts), [src/data/goals.ts](../src/data/goals.ts)
+* [src/app/entry.tsx](../src/app/entry.tsx), [src/app/accounts.tsx](../src/app/accounts.tsx), [src/app/goals.tsx](../src/app/goals.tsx)
+* [src/lib/quickadd.ts](../src/lib/quickadd.ts), [src/lib/quickEntry.ts](../src/lib/quickEntry.ts): one line

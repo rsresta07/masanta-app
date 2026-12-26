@@ -1,8 +1,17 @@
-# Masanta for phones
+# masanta-app
 
-*Masanta* (मसान्त) means the end of the month.
+**Masanta** is a budget app for Nepali months. It shows what this month will likely cost, what next month will, and how much you can still spend. *Masanta* (मसान्त) means the end of the month.
 
-Shows what this month and next month will likely cost, on Nepali months. Works offline, with no login. All data stays on the phone.
+This is the phone app, made with Expo and React Native. It works offline, with no login, and keeps its data on the phone ([privacy](./docs/data-and-storage.md#4-privacy)). There is also a [website](https://github.com/rsresta07/masanta-ui) with its own [API](https://github.com/rsresta07/masanta-api); this app never calls either.
+
+## What it does
+
+- Predicts this month and next month from your own past, with Dashain and Tihar taken into account
+- Tracks spending, income, transfers, loans, goals and accounts in several currencies
+- Adds entries that repeat by itself
+- Plans ahead: bills, limits, debts, cash flow, net worth
+- Reads Cashew exports, on Android by itself
+- Saves a backup that the website can open too
 
 New to Expo? Start with [docs/LEARN-EXPO.md](docs/LEARN-EXPO.md).
 
@@ -45,6 +54,42 @@ Save a backup now and then (More, Settings). Removing the app or Expo Go removes
 | `npm run signing-key` | Once, ever: makes the private key for APKs you share |
 | `npm run web` | Preview in a browser, for layout only |
 
+Before pushing: `npm run typecheck && npm run lint && npm test && npx expo-doctor`.
+
+## Structure
+
+```
+.
+├── src/
+│   ├── app/            # One file per screen
+│   ├── components/     # Shared parts: buttons, cards, bar, fields
+│   ├── features/       # Parts that know the budget
+│   ├── core/           # Calendar, forecast and Cashew reader, the same as in the API
+│   ├── data/           # Tables, and reading and changing them
+│   ├── lib/            # Helpers
+│   └── store.ts        # How screens read and change data
+├── modules/            # Our own native code: reading Downloads on Android
+├── scripts/            # Building and signing the APK
+├── tests/              # Run on the computer, no phone needed
+├── assets/             # Logo and icons
+└── docs/               # Documentation
+```
+
+## Documentation (`docs/`)
+
+| Topic | What it covers |
+|---|---|
+| [Learn Expo](./docs/LEARN-EXPO.md) | For beginners: how Expo works and what each folder is for |
+| [Data and storage](./docs/data-and-storage.md) | The database, reading and changing it, what happens when the app opens |
+| [Screens](./docs/screens.md) | Every screen, and where its parts are |
+| [Entries, accounts and goals](./docs/entries-and-goals.md) | What an entry changes, repeating entries |
+| [Forecast](./docs/forecast.md) | Which file mirrors which in the API |
+| [Cashew updates](./docs/cashew-updates.md) | First import, and updating by itself |
+| [Backup](./docs/backup.md) | Saving, restoring, undo |
+| [Build and share](./docs/build-and-share.md) | APK, signing, releases |
+
+How to write these: [DOCS.md](./DOCS.md). Look and feel: [DESIGN.md](./DESIGN.md). Rules for changing the code: [AGENTS.md](./AGENTS.md).
+
 ## Install it as a real app (Android)
 
 The installed app opens without the computer and can bring in new Cashew exports by itself.
@@ -80,5 +125,3 @@ An iPhone needs a paid Apple Developer account and can't read another app's expo
 4. Back here, check the newest export once and import it.
 
 From then on: export in Cashew, open this app. If you change a month here, Cashew stops updating that month; Home tells you and offers to use Cashew's figures again. Old exports in Downloads can be deleted.
-
-The app icon is still Expo's sample. Replace the pictures in `assets/` before you share the app.

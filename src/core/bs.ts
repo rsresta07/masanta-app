@@ -1,6 +1,6 @@
 /**
- * The months a budget runs by. The Nepali (Bikram Sambat) calendar is a port of `bs/` in masanta-api; English
- * months exist only in this app so far.
+ * The months a budget runs by. Nepali (Bikram Sambat) or English. A port of `bs/` in
+ * masanta-api.
  *
  * Two simple ideas keep it small:
  *  - a DAY is a whole number (days since 1 Jan 1970), so adding a day is just +1;

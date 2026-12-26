@@ -23,12 +23,13 @@ API side, with every field: [Backup and export](https://github.com/rsresta07/mas
 | Key | Holds |
 |---|---|
 | `goal_moves` | Every movement of the goals |
-| `calendar` | `english` when the months are [English ones](./months.md). Missing for Nepali. Restoring follows it |
 | `cashew` | The choices made at the Cashew import |
 | `source` on a month, `external_id` on an entry | What came from Cashew |
 | `hidden` in `account_prefs` | Accounts not shown on Home |
 
-The website skips these, so they are lost when a file goes phone, website, phone.
+`calendar` is `english` when the months are [English ones](./months.md), and missing for Nepali. The website writes it too, and restoring follows it on both sides.
+
+The website skips the ones in the table, so they are lost when a file goes phone, website, phone.
 
 **The format is a contract with the website.** Adding a field is fine. Renaming or removing one breaks files people already saved.
 
@@ -36,7 +37,6 @@ The website skips these, so they are lost when a file goes phone, website, phone
 
 ## 3. Current Scope & Limitations
 
-- The website can't use a backup with English months yet.
 - The app can't merge a backup into what is there; the website can.
 - The file is not encrypted.
 - Nothing is saved automatically.

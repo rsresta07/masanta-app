@@ -1,5 +1,5 @@
 /**
- * Reads a Cashew backup (Cashew: Settings, Export: a plain SQLite file) and rebuilds Nepali months from
+ * Reads a Cashew backup (Cashew: Settings, Export: a plain SQLite file) and rebuilds months from
  * it. Port of `cashew/` in masanta-api. Nothing here writes anywhere.
  */
 import { UserError, type Db } from "../data/db";
@@ -154,7 +154,7 @@ const rowsOf = (m: Map<string, number>): Row[] =>
     .sort((a, b) => b.amount - a.amount || (a.name < b.name ? -1 : 1));
 
 /**
- * Turns the transaction list into Nepali months:
+ * Turns the transaction list into months:
  *  - transfers and balance corrections are neither income nor spending;
  *  - money lent or borrowed is not spending: open loans are their own line, settled ones only listed;
  *  - what a goal paid for is spending, and the same amount comes out of the goal;

@@ -1,7 +1,8 @@
 /** Changing between Nepali and English months. Everything here is made up. */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
-import { calendar, dayOfMonth, festivalOf, monthLabel, monthOfDay, monthRange, parseLabel, toDay } from "../src/core/bs";
+import { calendar, dayOfMonth, festivalOf, monthLabel, monthOfDay, monthRange, parseLabel, toDay, type Calendar } from "../src/core/bs";
 import { readCashew } from "../src/core/cashew";
 import { pickCurrentMonth, type EntryInput } from "../src/core/types";
 import { setAccountSavings, updateAccount } from "../src/data/accounts";
@@ -265,4 +266,15 @@ test("the forecast, the year and goal dates use the chosen months", () => {
   assert.equal(addMonthsToLabel("December 2026", 2), "February 2027");
   assert.equal(festivalOf(monthOfDay(toDay("2026-10-21"))).name, "Dashain");
   assert.equal(festivalOf(monthOfDay(toDay("2026-11-08"))).name, "Tihar");
+});
+
+test("the shared budgets come out as in masanta-api", () => {
+  const cases = JSON.parse(readFileSync(process.env.CALENDAR_CASES ?? new URL("./calendar-cases.json", import.meta.url), "utf8")) as { now: string; to: Calendar; before: unknown; after: Record<string, unknown> }[];
+  for (const c of cases) {
+    const db = freshDb();
+    restoreBackup(db, parseBackup(JSON.stringify(c.before)), at(c.now));
+    changeCalendar(db, c.to, at(c.now));
+    const got = JSON.parse(JSON.stringify(exportBackup(db, at(c.now)))) as Record<string, unknown>;
+    for (const key of Object.keys(c.after)) assert.deepEqual(got[key], c.after[key], `${c.now} ${key}`);
+  }
 });

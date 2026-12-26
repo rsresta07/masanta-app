@@ -59,19 +59,20 @@ Binding rules for every agent working in this folder. The phone app: Expo SDK 58
 | `core/bs.ts` | `bs/` |
 | `core/predict.ts`, `forecasters.ts`, `season.ts`, `income.ts`, `outlook.ts` | `xlsx/` |
 | `core/cashew.ts` | `cashew/` |
+| `data/calendar.ts` | `cmd/calendar_change.go` |
 | `data/accounts.ts` | `cmd/accounts.go` |
 | `data/entries.ts`, `cashewImport.ts`, `backup.ts` | `cmd/entries.go`, `cashew_import.go`, `export.go` and `restore.go` |
 | `lib/*` | `masanta-ui/src/lib/*` |
 
-- **M-15** The backup file is a contract with the web app. Adding a field is fine; renaming or removing one needs root rule X-2.
+- **M-15** The backup file is a contract with the web app. Adding a field is fine; renaming or removing one needs root rule X-2. `calendar` is part of it: both sides follow it when they restore.
 - **M-29** Automatic Cashew updates exist only here; the web app has no access to the phone's files. `source` on months and `external_id` on entries in a backup are written and read only by this app.
 - **M-33** Only here, not on the web: repeating entries (`data/repeats.ts`) and the page to add and edit accounts (`app/accounts.tsx`; the web does it in Settings).
 - **M-34** `hidden` in `account_prefs` only leaves an account out of the row on Home. Totals, forecasts and every picker (the entry form above all) keep it. The web app does not have it.
 - **M-43** The app lock lives in `src/lock.ts`. Anything that shows or exports data outside `LockCover` (a crash page, a new kind of window) must call `mayOpen()` first. Never add a PIN of our own: a forgotten one loses data that exists nowhere else.
 - **M-44** Notifications are planned in `data/notices.ts` and handed to the phone in `src/notices.ts`. Never put an amount in one. Import the parts of `expo-notifications` one by one from its `build/` folder, never from the package itself: that also starts its push service.
 - **M-45** One source of spending at a time: change it only with `setSpendingSource` (`data/captured.ts`), never by writing `cashew-auto` or `capture`. Nothing captured counts before the person adds it, and an unclear amount stays empty, never guessed.
-- **M-46** `PaymentListener.kt` must drop everything that is not from a chosen app or sender before storing it, and login codes always. Never log a message. A new wording for `core/payment.ts` comes with a test whose names, numbers and amounts are made up.
-- **M-47** Months can be Nepali or English (`docs/months.md`), only here so far. Never assume which: use `core/bs.ts`, `monthNames()` and `calendar()`, and never write "Nepali month" in a text everyone sees. A month number means nothing in the other calendar, so never keep one in the database or in state across a change. Only `changeCalendar` changes the choice, and `restoreBackup`, which follows the file. A new column that holds a month start, a due day or an amount per month must be moved in `data/calendar.ts` too, with a test that totals, accounts and goals stay equal.
+- **M-46** `PaymentListener.kt` must drop everything that is not from a chosen app or sender before storing it, and login codes always. Never log a message. A new wording for `core/payment.ts` comes with a test whose names, numbers and amounts are made up. Compare senders only with `nameKey` (Kotlin and `data/captured.ts` alike), and read the notification list again after the sources change: a message can be there before its sender is chosen.
+- **M-47** Months can be Nepali or English (`docs/months.md`), here and on the web, where the choice belongs to a budget. Never assume which: use `core/bs.ts`, `monthNames()` and `calendar()`, and never write "Nepali month" in a text everyone sees. A month number means nothing in the other calendar, so never keep one in the database or in state across a change. Only `changeCalendar` changes the choice, and `restoreBackup`, which follows the file. A new column that holds a month start, a due day or an amount per month must be moved in `data/calendar.ts` too, with a test that totals, accounts and goals stay equal. `cmd/calendar_change.go` in the API must do the same: both are tested with `tests/calendar-cases.json`. After changing the rules, make it again with `npx tsx tests/makeCalendarCases.ts 10 tests/calendar-cases.json` and copy it to `cmd/testdata/` there.
 - **M-16** The app never sends data anywhere. The only request is the exchange rate download in `data/rates.ts`, started by the person.
 
 ## 5. Commands

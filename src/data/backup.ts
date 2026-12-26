@@ -27,7 +27,7 @@ interface EntryDoc {
 }
 export interface BackupDoc {
   exported_at: string;
-  /** The calendar its months follow. Left out for Nepali months, the only ones the web app knows. */
+  /** The calendar its months follow. Left out for Nepali months. */
   calendar?: Calendar;
   months: MonthDoc[];
   transactions: EntryDoc[];

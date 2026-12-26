@@ -37,11 +37,12 @@ A budget month can be a Nepali month (Poush 2083) or an English one (December 20
 
 What is left now, every account and every goal stay the same. All or nothing: a problem leaves everything as it was.
 
+The [website](https://github.com/rsresta07/masanta-api/blob/main/docs/months-and-budget.md) has the same choice and moves things by the same rules. A backup carries the choice along, both ways.
+
 ---
 
 ## 4. Current Scope & Limitations
 
-- **The website only knows Nepali months.** Change back before taking a backup there.
 - The first month after a change can be a part of a month, which makes the forecast a little low until there are more months.
 - Changing there and back gives the same months, except where step 4 or a bill due on the last days of a long month was involved.
 - A month in which something was changed here stops following Cashew. After a change that can be two months, because it lies in both.
@@ -52,4 +53,4 @@ What is left now, every account and every goal stay the same. All or nothing: a 
 
 * [src/core/bs.ts](../src/core/bs.ts), [src/data/calendar.ts](../src/data/calendar.ts)
 * [src/features/CalendarCard.tsx](../src/features/CalendarCard.tsx), [src/components/DateField.tsx](../src/components/DateField.tsx)
-* [tests/calendar.test.ts](../tests/calendar.test.ts)
+* [tests/calendar.test.ts](../tests/calendar.test.ts), and [tests/calendar-cases.json](../tests/calendar-cases.json): made-up budgets that the API is tested with too

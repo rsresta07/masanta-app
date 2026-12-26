@@ -54,7 +54,7 @@ export function CaptureSetup() {
             </View>
             <IconButton icon={Trash2} label={`Stop reading ${s.sender || s.label}`} onPress={() => setError(change((db) => removeSource(db, s)))} />
           </Row>
-          <Select label="Money moves in" value={accounts.some((a) => a.value === s.account) ? s.account : ""} options={accounts} onChange={(a) => setError(change((db) => setSourceAccount(db, s, a)))} />
+          <Select label="Which of your accounts is this?" value={accounts.some((a) => a.value === s.account) ? s.account : ""} options={accounts} onChange={(a) => setError(change((db) => setSourceAccount(db, s, a)))} />
           <Line />
         </View>
       ))}
@@ -124,7 +124,7 @@ function AddSource({ sms, onDone }: { sms: boolean; onDone: () => void }) {
     return (
       <>
         <Txt color="mutedText">{sms ? "Choose the app where you read your SMS." : "Choose the app that tells you about payments."}</Txt>
-        <Field placeholder="Find an app" value={search} onChangeText={setSearch} autoCapitalize="none" />
+        <Field label="Find the app" placeholder="Type its name" value={search} onChangeText={setSearch} autoCapitalize="none" />
         <Problem text={error} />
         <View>
           {found.slice(0, SHOWN).map((a) => (
@@ -153,7 +153,7 @@ function AddSource({ sms, onDone }: { sms: boolean; onDone: () => void }) {
           <Txt kind="small" color="mutedText">Only messages from this sender are read. For another bank, add it the same way.</Txt>
         </>
       ) : null}
-      <Select label="Money moves in" value={account} options={accounts} onChange={setAccount} />
+      <Select label="Which of your accounts is this?" value={account} options={accounts} onChange={setAccount} />
       <Problem text={error} />
       <Button title="Add" onPress={save} />
       <Button title="Choose another app" variant="ghost" onPress={() => { setApp(null); setError(""); }} />

@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.homewidgets'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.homewidgets"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // Reads and draws QR codes. Plain Java, no network; the build keeps only the parts that are used.
+  implementation 'com.google.zxing:core:3.5.3'
+}

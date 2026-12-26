@@ -6,7 +6,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { DateField } from "@/components/DateField";
 import { AmountField } from "@/components/AmountField";
-import { Button, Card, Chips, confirm, Field, Problem, Screen, Select, Txt } from "@/components/ui";
+import { Button, Card, Chips, confirm, Field, Labeled, Problem, Screen, Select, Txt } from "@/components/ui";
 import { localISO } from "@/core/bs";
 import type { Entry, EntryInput, EntryKind, Frequency } from "@/core/types";
 import { addChecked, asEntry, findToCheck, type ToCheck } from "@/data/captured";
@@ -31,8 +31,8 @@ const TYPES: { value: Type; label: string }[] = [
   { value: "expense", label: "Spending" },
   { value: "income", label: "Income" },
   { value: "saving", label: "To a goal" },
-  { value: "lent", label: "Lent" },
-  { value: "borrowed", label: "Borrowed" },
+  { value: "lent", label: "I lent" },
+  { value: "borrowed", label: "I borrowed" },
   { value: "transfer", label: "Transfer" },
 ];
 const REPEATS: { value: Frequency | ""; label: string }[] = [
@@ -42,6 +42,14 @@ const REPEATS: { value: Frequency | ""; label: string }[] = [
   { value: "quarterly", label: "Every 3 months" },
   { value: "yearly", label: "Every year" },
 ];
+const EXPLAIN: Record<Type, string> = {
+  expense: "Money you paid for something.",
+  income: "Money you got, such as your salary.",
+  saving: "Money you put aside. It counts as saved, not spent.",
+  lent: "Money you gave someone who will give it back. Not counted as spending.",
+  borrowed: "Money you got and will give back. Not counted as income.",
+  transfer: "Money moved between your own accounts, such as from your bank to eSewa.",
+};
 const SAVE: Record<Type, string> = { expense: "Add spending", income: "Add income", saving: "Put into savings", lent: "Add money lent", borrowed: "Add money borrowed", transfer: "Move money" };
 
 export default function EntryScreen() {
@@ -54,11 +62,14 @@ export default function EntryScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: entry ? "Edit entry" : "Add" }} />
-      {!entry && !payment ? <Chips options={[{ value: 0, label: "Form" }, { value: 1, label: "One line" }]} value={quick ? 1 : 0} onChange={(v) => setQuick(v === 1)} /> : null}
-      {quick ? <QuickLine /> : <EntryForm key={id ?? "new"} entry={entry} payment={payment} first={TYPES.find((t) => t.value === type)?.value} />}
+      {!entry && !payment ? <Chips options={[{ value: 0, label: "Fill in a form" }, { value: 1, label: "Type one line" }]} value={quick ? 1 : 0} onChange={(v) => setQuick(v === 1)} /> : null}
+      {quick ? <QuickLine /> : <EntryForm key={id ?? type ?? "new"} entry={entry} payment={payment} first={TYPES.find((t) => t.value === type)?.value} />}
     </Screen>
   );
 }
+
+/** Back to where the person came from. Opened from a widget there is no such page, so Home it is. */
+const leave = (router: ReturnType<typeof useRouter>) => (router.canGoBack() ? router.back() : router.replace("/"));
 
 const done = () => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 
@@ -111,13 +122,13 @@ function EntryForm({ entry, payment, first = "expense" }: { entry: Entry | null;
     });
     if (problem) return setError(problem);
     done();
-    router.back();
+    leave(router);
   };
   const remove = () =>
     confirm(`Delete "${entry!.name}"?`, entry!.linked ? "The month, account and goals are corrected too." : "", "Delete", () => {
       const problem = change((db) => deleteEntry(db, entry!.id, rates));
       if (problem) setError(problem);
-      else router.back();
+      else leave(router);
     });
 
   return (
@@ -125,20 +136,23 @@ function EntryForm({ entry, payment, first = "expense" }: { entry: Entry | null;
       {back ? (
         <Txt color="mutedText">{type === "borrowed" ? "Money you paid back" : "Money you got back"}</Txt>
       ) : (
-        <Chips wrap options={TYPES} value={type} onChange={(t) => { setType(t); setCategory(""); setGoal(""); setOtherSaving(false); setError(""); }} />
+        <Labeled label="What do you want to add?">
+          <Chips wrap options={TYPES} value={type} onChange={(t) => { setType(t); setCategory(""); setGoal(""); setOtherSaving(false); setError(""); }} />
+          <Txt kind="small">{EXPLAIN[type]}</Txt>
+        </Labeled>
       )}
       {payment?.text && !amountsHidden() ? <Txt kind="small" color="mutedText">{payment.text}</Txt> : null}
       <Card>
-        <AmountField label={`Amount in ${currency}`} autoFocus={!from?.amount} value={amount} onChangeText={setAmount} big />
+        <AmountField label={`Amount (${currency})`} autoFocus={!from?.amount} value={amount} onChangeText={setAmount} big />
         {kind === "transfer" ? (
           <>
-            <Select label="From" value={account} options={options} onChange={setAccount} />
-            <Select label="To" value={to} options={options} onChange={setTo} />
+            <Select label="From this account" value={account} options={options} onChange={setAccount} />
+            <Select label="To this account" value={to} options={options} onChange={setTo} />
           </>
         ) : loan ? (
           <>
             <Field label={type === "lent" ? "Lent to" : "Borrowed from"} placeholder="Name" value={name} onChangeText={setName} />
-            <Txt kind="small" color="mutedText">{type === "lent" ? "Not counted as spending. It stays on your list until it is given back." : "Not counted as income. It stays on your list until you pay it back."}</Txt>
+            <Txt kind="small" color="mutedText">{type === "lent" ? "It stays under Lent and borrowed until you get it back." : "It stays under Lent and borrowed until you pay it back."}</Txt>
           </>
         ) : type === "saving" ? (
           <>
@@ -155,28 +169,24 @@ function EntryForm({ entry, payment, first = "expense" }: { entry: Entry | null;
               </>
             )}
             {otherSaving || !goals.length ? <CategoryPicker kind="expense" savingsOnly value={category} onPick={setCategory} /> : null}
-            <Txt kind="small" color="mutedText">Counted as saved, not spent.</Txt>
           </>
         ) : (
           <CategoryPicker key={type} kind={type === "income" ? "income" : "expense"} spendingOnly value={category} onPick={(n, b) => { setCategory(n); if (b) setBucket(b); }} />
         )}
         {type === "expense" ? (
-          <View style={{ gap: 4 }}>
-            <Txt kind="small" color="mutedText">This counts as</Txt>
-            <BucketPicker noSavings value={bucket} onChange={setBucket} />
-          </View>
+          <BucketPicker noSavings value={bucket} onChange={setBucket} />
         ) : null}
-        {kind !== "transfer" ? <Select label={(kind === "income" || kind === "borrowed") !== back ? "Paid into" : "Paid from"} value={account} options={[{ value: "", label: "No account" }, ...options]} onChange={setAccount} /> : null}
+        {kind !== "transfer" ? <Select label={type === "saving" ? (back ? "Put it back in" : "Take it from") : (kind === "income" || kind === "borrowed") !== back ? "Which account did it go into?" : loan ? "Which account did it come from?" : "Which account did you pay from?"} value={account} options={[{ value: "", label: "No account" }, ...options]} onChange={setAccount} /> : null}
         {canKeep ? (
           <Select
-            label={back ? "Taken out of" : "Keep it in"} value={keep}
-            options={[{ value: "", label: account ? `Same account (${account})` : "Not written down" }, ...options.filter((o) => o.value !== account), ...(keep && !has(keep) ? [{ value: keep, label: keep }] : [])]}
+            label={back ? "It was kept in" : "Keep it in"} value={keep}
+            options={[{ value: "", label: account ? `Same account (${account})` : "No account" }, ...options.filter((o) => o.value !== account), ...(keep && !has(keep) ? [{ value: keep, label: keep }] : [])]}
             onChange={setKeep}
           />
         ) : null}
         {(goals.length || goal) && type !== "saving" && type !== "transfer" ? (
           <Select
-            label={type === "income" || type === "borrowed" ? "Put it into a goal" : "Use money from a goal"} value={goal}
+            label={type === "income" || type === "borrowed" ? "Put it into a goal? (optional)" : "Pay with money from a goal? (optional)"} value={goal}
             options={[{ value: "", label: "No goal" }, ...goals.filter((g) => g.collected_total > 0 || g.name === goal || type === "income" || type === "borrowed").map((g) => ({ value: g.name, label: `${g.name} (${formatNPR(g.collected_total)})` }))]}
             onChange={setGoal}
           />
@@ -184,20 +194,28 @@ function EntryForm({ entry, payment, first = "expense" }: { entry: Entry | null;
         <DateField label="Date" value={date} onChange={setDate} />
         {!entry && !payment && !loan && !keep && type !== "transfer" ? (
           <>
-            <Select label="Repeats" value={repeat} options={REPEATS} onChange={setRepeat} />
+            <Select label="Does it repeat?" value={repeat} options={REPEATS} onChange={setRepeat} />
             {repeat ? <Txt kind="small" color="mutedText">{checked ? "It waits under Payments to check" : "A new entry is added by itself"} each time it is due{repeat === "weekly" ? "" : ", on the same day of the month"}. Stop it under Bills and limits.</Txt> : null}
           </>
         ) : null}
-        {loan ? null : <Field label="Title (optional)" value={name} onChangeText={setName} placeholder={category || "Lunch"} />}
+        {loan ? null : <Field label="Title (optional)" value={name} onChangeText={setName} placeholder={category || (type === "expense" ? "Lunch" : undefined)} />}
         <Field label="Note (optional)" value={note} onChangeText={setNote} />
       </Card>
-      {entry && !entry.linked ? <Txt kind="small" color="mutedText">This entry is only listed and not part of the month&apos;s totals, so changing it does not change them.</Txt> : null}
+      {entry && !entry.linked ? <Txt kind="small" color="mutedText">This one is only on the list. It is not counted in the month, so changing it changes no totals.</Txt> : null}
       <Problem text={error} />
       <Button title={entry ? "Save changes" : SAVE[type]} onPress={save} />
       {entry ? <Button title="Delete" variant="danger" onPress={remove} /> : null}
     </>
   );
 }
+
+const EXAMPLES = [
+  ["coffee 150 esewa", "Spending, paid from the account eSewa"],
+  ["+salary 30000", "Income: start with +"],
+  ["coffee 150 #fun", "#fund is a need, #fun is a want, #future is savings"],
+  ["gift 500 #dashain", "Any other # is a tag, to add up one event"],
+  ["mart 3000 = food 2000 + household", "One receipt, split into two categories"],
+];
 
 /** For fast typers: "coffee 150 #fun esewa". Works for today. */
 function QuickLine() {
@@ -219,23 +237,29 @@ function QuickLine() {
     });
     if (problem) return setError(problem);
     done();
-    router.back();
+    leave(router);
   };
   const forget = (t: string) => change((db) => setSetting(db, "quick-lines", JSON.stringify(kept.filter((x) => x !== t))));
 
   return (
     <Card>
-      <Field autoFocus label="Entry in one line" placeholder="coffee 150 #fun esewa" autoCapitalize="none" value={line} onChangeText={setLine} onSubmitEditing={() => add(line, false)} />
+      <Field autoFocus label="What was it, and how much?" placeholder="coffee 150 esewa" autoCapitalize="none" value={line} onChangeText={setLine} onSubmitEditing={() => add(line, false)} />
       <Txt kind="small" color="mutedText">
-        #fund for needs, #fun for wants, #future for savings, then an account name. Start with + for income. Any other #word is a tag. Split a receipt: mart 3000 = food 2000 + household.
+        Type what it was and how much, then the account if you like. It is added with today&apos;s date.
       </Txt>
+      {EXAMPLES.map(([text, means]) => (
+        <View key={text}>
+          <Txt bold>{text}</Txt>
+          <Txt kind="small" color="mutedText">{means}</Txt>
+        </View>
+      ))}
       <Problem text={error} />
       <Button title="Add" disabled={!line.trim()} onPress={() => add(line, false)} />
-      <Button title="Add and keep for one tap" variant="secondary" disabled={!line.trim()} onPress={() => add(line, true)} />
+      <Button title="Add, and keep as a button here" variant="secondary" disabled={!line.trim()} onPress={() => add(line, true)} />
       {kept.map((t) => (
         <View key={t} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <View style={{ flex: 1 }}><Button small variant="secondary" title={t} onPress={() => add(t, false)} /></View>
-          <Button small variant="ghost" title="Forget" onPress={() => forget(t)} />
+          <Button small variant="ghost" title="Remove" onPress={() => forget(t)} />
         </View>
       ))}
     </Card>

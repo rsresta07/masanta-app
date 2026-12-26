@@ -23,7 +23,7 @@ An entry can also be typed as one line, such as `coffee 150 #fun esewa`, and kep
 
 **Entries that repeat** (only in this app)
 
-1. *Repeats* on the add screen saves the entry and a rule that starts on its date.
+1. *Does it repeat?* on the add screen saves the entry and a rule that starts on its date.
 2. Each time the app opens, the ones that came due are added on their own days, by the [chosen calendar](./months.md).
 3. If one can't be added, for example without an exchange rate, the reason is shown and the app tries again next time.
 4. They wait while Cashew updates are on, because Cashew then says what was paid.
@@ -34,15 +34,15 @@ An entry can also be typed as one line, such as `coffee 150 #fun esewa`, and kep
 
 **Accounts**
 
-- *Money to spend* off makes it a savings account: it stays out of what you can spend.
-- *Show on Home* off only hides it from the row on Home. It still counts, and can be picked everywhere.
+- *Saving* makes it a savings account: it stays out of what you can spend.
+- *Show it on Home* off only hides it from the row on Home. It still counts, and can be picked everywhere.
 - A corrected balance can also correct what the month started with.
 
 **Goals** are shown apart from account balances and are never part of spending.
 
 - *Keep it in* puts goal money in another account than it came from, in one entry. The first account goes down; the goal then shows where the money came from and where it is kept. It is saved as `to_account`.
 - Left alone, the money stays in the account it came from.
-- *Move* on a goal has the same choice. Going back, *Take it out of* starts with an account that holds some of the goal.
+- *Add or take out* on a goal has the same choice. Taking out, *It is kept in* starts with an account that holds some of the goal.
 
 ---
 

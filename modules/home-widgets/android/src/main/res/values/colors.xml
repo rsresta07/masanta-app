@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same colors as src/theme.ts. -->
+<resources>
+  <color name="masanta_card">#ffffff</color>
+  <color name="masanta_text">#19231d</color>
+  <color name="masanta_muted_text">#56615a</color>
+  <color name="masanta_primary">#1d6944</color>
+  <color name="masanta_on_primary">#ffffff</color>
+  <color name="masanta_track">#ebf0ec</color>
+  <!-- On the white paper of a QR code, in dark mode too. -->
+  <color name="masanta_ink">#19231d</color>
+</resources>

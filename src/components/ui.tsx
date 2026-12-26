@@ -177,8 +177,10 @@ export function Fact({ label, hint, value, strong, color }: { label: string; hin
 
 // ---- buttons ----
 type Variant = "primary" | "secondary" | "danger" | "ghost";
-export function Button({ title, onPress, variant = "primary", icon: Icon, disabled, small }: {
+export function Button({ title, onPress, variant = "primary", icon: Icon, disabled, small, name }: {
   title: string;
+  /** For screen readers, when several buttons on a page have the same title. */
+  name?: string;
   onPress: () => void;
   variant?: Variant;
   icon?: LucideIcon;
@@ -192,6 +194,7 @@ export function Button({ title, onPress, variant = "primary", icon: Icon, disabl
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={name}
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => [s.button, small && s.buttonSmall, { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.7 : 1 }]}
@@ -208,6 +211,19 @@ export function IconButton({ icon: Icon, label, onPress, color = "mutedText" }: 
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.iconButton, pressed && { backgroundColor: c.muted }]}>
       <Icon size={20} color={c[color]} />
     </Pressable>
+  );
+}
+
+/** A name over something that has none of its own, such as chips or a grid, and one line on what to pick. */
+export function Labeled({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: space.sm }}>
+      <View>
+        <Txt kind="small" color="mutedText">{label}</Txt>
+        {hint ? <Txt kind="small" color="mutedText">{hint}</Txt> : null}
+      </View>
+      {children}
+    </View>
   );
 }
 

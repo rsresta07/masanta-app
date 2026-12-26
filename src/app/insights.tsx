@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { BarChart } from "@/components/BarChart";
-import { Bar, Between, Card, Chips, Screen, Select, Txt } from "@/components/ui";
+import { Bar, Between, Card, Chips, Labeled, Screen, Select, Txt } from "@/components/ui";
 import { pickCurrentMonth } from "@/core/types";
 import { SPENDING_BUCKETS } from "@/lib/alerts";
 import { bucketLabel } from "@/lib/buckets";
@@ -29,7 +29,7 @@ export default function Insights() {
   const total = cats.reduce((s, e) => s + e.amount, 0);
   return (
     <Screen>
-      <Chips options={[3, 6, 12].map((n) => ({ value: n, label: `${n} months` }))} value={span} onChange={setSpan} />
+      <Labeled label="Show the last"><Chips options={[3, 6, 12].map((n) => ({ value: n, label: `${n} months` }))} value={span} onChange={setSpan} /></Labeled>
       <Card title="Money in and out" note="When spent is shorter than income, you had money over.">
         <BarChart key={`f${span}`} rows={flow} series={["Income", "Spent", "Saved"].map((label, i) => ({ label, color: colors[i] }))} />
       </Card>
@@ -37,7 +37,7 @@ export default function Insights() {
         <BarChart key={`t${span}`} stacked rows={types} series={SPENDING_BUCKETS.map((b, i) => ({ label: bucketLabel(b), color: colors[i] }))} />
       </Card>
       <Card title="Where it went" note={`${formatNPR(total)} spent in ${month?.name ?? "this month"}`}>
-        <Select value={month?.id ?? null} options={months.map((m) => ({ value: m.id, label: m.name }))} onChange={setPicked} />
+        <Select label="Month" value={month?.id ?? null} options={months.map((m) => ({ value: m.id, label: m.name }))} onChange={setPicked} />
         {cats.length ? cats.map((e) => (
           <View key={e.category + e.bucket} style={{ gap: 5 }}>
             <Between>

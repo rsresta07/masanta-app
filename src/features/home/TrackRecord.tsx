@@ -8,7 +8,7 @@ export function TrackRecord({ pred }: { pred: BudgetPrediction }) {
   const rows = pred.history.filter((h) => h.predicted !== null && h.spent > 0).reverse();
   if (!rows.length) return null;
   return (
-    <Card title="How past forecasts did" note="What the forecast would have said, and what you spent">
+    <Card title="How good past guesses were" note="What you spent each month, and what the forecast had said.">
       {rows.map((h) => {
         const off = Math.round((Math.abs(h.predicted! - h.spent) / h.spent) * 100);
         return (

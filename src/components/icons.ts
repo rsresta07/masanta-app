@@ -24,6 +24,7 @@ export { default as Lock } from "lucide-react-native/icons/lock";
 export { default as Menu } from "lucide-react-native/icons/menu";
 export { default as Pencil } from "lucide-react-native/icons/pencil";
 export { default as Plus } from "lucide-react-native/icons/plus";
+export { default as QrCode } from "lucide-react-native/icons/qr-code";
 export { default as Receipt } from "lucide-react-native/icons/receipt";
 export { default as Repeat } from "lucide-react-native/icons/repeat";
 export { default as Settings } from "lucide-react-native/icons/settings";

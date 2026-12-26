@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same colors as src/theme.ts. -->
+<resources>
+  <color name="masanta_card">#1b221e</color>
+  <color name="masanta_text">#e9eeea</color>
+  <color name="masanta_muted_text">#a7b1aa</color>
+  <color name="masanta_primary">#71d29d</color>
+  <color name="masanta_on_primary">#091a11</color>
+  <color name="masanta_track">#2a312d</color>
+</resources>

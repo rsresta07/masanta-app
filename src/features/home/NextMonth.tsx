@@ -35,7 +35,7 @@ export function NextMonth({ pred, startsIn }: { pred: BudgetPrediction; startsIn
           <Fact strong label={income >= total ? "Left to save" : "Short by"} value={formatNPR(Math.abs(income - total))} />
         </>
       ) : null}
-      {pred.recommended_budget > 0 ? <Txt color="mutedText">A sensible budget for {pred.next_month} is {formatNPR(pred.recommended_budget)}.</Txt> : null}
+      {pred.recommended_budget > 0 ? <Txt color="mutedText">A sensible budget for {pred.next_month} is {formatNPR(pred.recommended_budget)}. You set it on the Budget page when the month starts.</Txt> : null}
     </Card>
   );
 }

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/masanta_card"
+  android:clipToOutline="true"
+  android:orientation="vertical"
+  android:padding="8dp">
+  <StackView
+    android:id="@+id/cards"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:loopViews="true" />
+  <TextView
+    android:id="@+id/empty"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:gravity="center"
+    android:padding="8dp"
+    android:text="@string/masanta_no_qr"
+    android:textColor="@color/masanta_muted_text"
+    android:textSize="13sp" />
+  <LinearLayout
+    android:id="@+id/arrows"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center"
+    android:orientation="horizontal">
+    <ImageButton
+      android:id="@+id/previous"
+      android:layout_width="48dp"
+      android:layout_height="40dp"
+      android:background="?android:attr/selectableItemBackgroundBorderless"
+      android:contentDescription="@string/masanta_previous"
+      android:src="@drawable/masanta_left" />
+    <ImageButton
+      android:id="@+id/next"
+      android:layout_width="48dp"
+      android:layout_height="40dp"
+      android:background="?android:attr/selectableItemBackgroundBorderless"
+      android:contentDescription="@string/masanta_next"
+      android:src="@drawable/masanta_right" />
+  </LinearLayout>
+</LinearLayout>

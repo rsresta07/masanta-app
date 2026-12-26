@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A title, one large figure and a bar: This month and Goal. The texts here are what the widget list shows. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/masanta_card"
+  android:clipToOutline="true"
+  android:orientation="vertical"
+  android:paddingHorizontal="16dp"
+  android:paddingVertical="12dp"
+  android:gravity="center_vertical">
+  <TextView
+    android:id="@+id/title"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:text="Masanta"
+    android:textColor="@color/masanta_muted_text"
+    android:textSize="13sp" />
+  <TextView
+    android:id="@+id/hero"
+    android:layout_width="match_parent"
+    android:layout_height="36dp"
+    android:maxLines="1"
+    android:text="62%"
+    android:textColor="@color/masanta_text"
+    android:gravity="center_vertical"
+    android:textSize="28sp"
+    android:textStyle="bold"
+    android:autoSizeTextType="uniform"
+    android:autoSizeMinTextSize="16sp"
+    android:autoSizeMaxTextSize="28sp" />
+  <TextView
+    android:id="@+id/label"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="3"
+    android:text=""
+    android:textColor="@color/masanta_muted_text"
+    android:textSize="13sp" />
+  <ProgressBar
+    android:id="@+id/bar"
+    style="?android:attr/progressBarStyleHorizontal"
+    android:layout_width="match_parent"
+    android:layout_height="8dp"
+    android:layout_marginTop="8dp"
+    android:importantForAccessibility="no"
+    android:max="100"
+    android:progress="62"
+    android:progressDrawable="@drawable/masanta_bar" />
+  <TextView
+    android:id="@+id/note"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:text=""
+    android:textColor="@color/masanta_muted_text"
+    android:textSize="13sp"
+    android:layout_marginTop="6dp"
+    android:visibility="gone" />
+</LinearLayout>

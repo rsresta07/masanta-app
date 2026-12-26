@@ -26,7 +26,7 @@ export function CategoryForecast({ pred, outlook, view }: { pred: BudgetPredicti
   if (!rows.length) return null;
   const top = Math.max(...rows.map((r) => r.likely));
   return (
-    <Card title="Where it will likely go">
+    <Card title="What you will likely spend it on">
       {(all ? rows : rows.slice(0, FIRST)).map((r) => {
         const { color } = lookOf(r.name, looks);
         return (

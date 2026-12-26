@@ -17,16 +17,16 @@ const TABS: string[] = [HOME.href, TRANSACTIONS.href, BUDGET.href];
 /** Every page that is not in the bar. A new page needs a line here to be reachable. */
 const MORE: { href: Href & string; label: string; hint: string; icon: LucideIcon }[] = [
   { href: "/captured", label: "Payments to check", hint: "What your bank and wallet told you", icon: ListChecks },
-  { href: "/accounts", label: "Accounts", hint: "Add, edit, choose what you spend from", icon: Landmark },
+  { href: "/accounts", label: "Accounts", hint: "What is in each, and your QR codes", icon: Landmark },
   { href: "/goals", label: "Goals", hint: "What you are saving for", icon: Target },
   { href: "/loans", label: "Lent and borrowed", hint: "Who owes you, and whom you owe", icon: HandCoins },
   { href: "/insights", label: "Insights", hint: "Charts of where money goes", icon: ChartColumn },
   { href: "/months", label: "Past months", hint: "See or fix earlier months", icon: History },
   { href: "/planner", label: "Planner", hint: "Upcoming bills, debts, net worth", icon: Compass },
-  { href: "/bills", label: "Bills and limits", hint: "Rent, salary, category limits", icon: Repeat },
+  { href: "/bills", label: "Bills and limits", hint: "Rent, salary, and monthly limits", icon: Repeat },
   { href: "/categories", label: "Categories", hint: "Icons, colors and types", icon: Tags },
-  { href: "/import", label: "Import from Cashew", hint: "Bring what you already track", icon: FileUp },
-  { href: "/settings", label: "Settings", hint: "Where spending comes from, lock, backup", icon: Settings },
+  { href: "/import", label: "Import from Cashew", hint: "Bring what you already wrote down there", icon: FileUp },
+  { href: "/settings", label: "Settings", hint: "Lock, backup, notifications, widgets", icon: Settings },
 ];
 
 export function NavBar() {

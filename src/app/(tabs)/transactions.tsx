@@ -23,6 +23,9 @@ const KINDS = [
 /** Income minus spending. Money moved to savings or between accounts is neither. */
 const dayTotal = (list: Entry[]) => list.reduce((s, e) => s + (e.kind === "income" ? e.amount : e.kind === "expense" && e.bucket !== SAVINGS_BUCKET ? -e.amount : 0), 0);
 
+/** Nothing on a day with only savings, loans or transfers. */
+const DayTotal = ({ amount }: { amount: number }) => (Math.abs(amount) < 0.005 ? null : <Txt kind="small" color="mutedText">{amount < 0 ? "-" : "+"}{formatNPR(Math.abs(amount))}</Txt>);
+
 export default function Transactions() {
   const c = useColors();
   const [search, setSearch] = useState("");
@@ -50,7 +53,7 @@ export default function Transactions() {
           <Between style={{ backgroundColor: c.background, paddingHorizontal: space.lg, paddingVertical: space.sm }}>
             <Txt kind="small" bold>{formatDay(section.title)}</Txt>
             {/* The last day may continue on the next page, so its total would be wrong. */}
-            {section !== days[days.length - 1] || items.length === total ? <Txt kind="small" color="mutedText">{formatNPR(dayTotal(section.data))}</Txt> : null}
+            {section !== days[days.length - 1] || items.length === total ? <DayTotal amount={dayTotal(section.data)} /> : null}
           </Between>
         )}
         ListHeaderComponent={

@@ -6,10 +6,12 @@ import { calendar, isDate, localDay, localISO, parseLabel, toDay, type Calendar 
 import { clean, round2 } from "../core/num";
 import type { AccountBalance, BudgetMonth, CategoryExpense, Debt, EntryKind, Frequency, IncomeItem } from "../core/types";
 import { normaliseCurrency } from "../lib/currency";
+import { qrSize } from "../lib/qr";
 import { accountPrefs, setAccountHidden, setAccountSavings } from "./accounts";
 import { cashewMemory, restoreCashewMemory, type CashewMemory } from "./cashewMemory";
 import { UserError, type Db } from "./db";
 import { loadMonths, validBucket } from "./months";
+import { listQrs, saveQr, setQrInWidget, type AccountQr } from "./qrs";
 import { checkRule, loadRules } from "./recurring";
 import { clearAll, getSetting, saveCalendar } from "./schema";
 
@@ -42,6 +44,8 @@ export interface BackupDoc {
   planned: { name: string; category: string; bucket: string; amount: number; month_start: string; paid_by?: string }[];
   /** Which accounts are savings; missing in older backups. */
   account_prefs?: { account: string; savings: boolean; hidden?: boolean }[];
+  /** The QR codes to be paid with. Only for this app; the web app ignores them. */
+  account_qrs?: AccountQr[];
   goal_places?: { goal: string; account: string; amount: number }[];
   /** Lent and borrowed entries. Kept apart from `transactions`, whose kinds the web app checks. */
   loans?: EntryDoc[];
@@ -81,6 +85,7 @@ export function exportBackup(db: Db, now: Date): BackupDoc {
     planned: db.all<{ name: string; category: string; bucket: string; amount: number; month_start: string; entry_id: number | null }>(`SELECT name, category, bucket, amount, month_start, entry_id FROM planned ORDER BY month_start, id`)
       .map(({ entry_id, ...p }) => (entry_id === null ? p : { ...p, paid_by: String(entry_id) })),
     account_prefs: accountPrefs(db),
+    account_qrs: listQrs(db),
     goal_places: db.all(`SELECT goal, account, amount FROM goal_places ORDER BY goal, account`),
     goal_moves: db.all(`SELECT name, month_start, delta, kind FROM goal_moves ORDER BY month_start, id`),
     cashew: cashewMemory(db),
@@ -117,7 +122,7 @@ export function parseBackup(text: string): BackupDoc {
   const english = doc.calendar === "english" || list(doc.months).some((m) => parseLabel(String(m?.name ?? ""), "english") !== null);
   return {
     exported_at: String(doc.exported_at ?? ""), ...(english ? { calendar: "english" as const } : {}), months: list(doc.months), transactions: list(doc.transactions), categories: list(doc.categories), savings: list(doc.savings),
-    recurring: list(doc.recurring), allowances: list(doc.allowances), tags: list(doc.tags), debts: list(doc.debts), planned: list(doc.planned), loans: list(doc.loans), goal_places: list(doc.goal_places), goal_moves: list(doc.goal_moves), account_prefs: list(doc.account_prefs), cashew: doc.cashew ?? null,
+    recurring: list(doc.recurring), allowances: list(doc.allowances), tags: list(doc.tags), debts: list(doc.debts), planned: list(doc.planned), loans: list(doc.loans), goal_places: list(doc.goal_places), goal_moves: list(doc.goal_moves), account_prefs: list(doc.account_prefs), account_qrs: list(doc.account_qrs), cashew: doc.cashew ?? null,
   };
 }
 
@@ -156,6 +161,11 @@ export function restoreBackup(db: Db, doc: BackupDoc, now: Date) {
       if (!clean(p.account)) continue;
       setAccountSavings(db, clean(p.account), !!p.savings, true);
       if (p.hidden) setAccountHidden(db, clean(p.account), true);
+    }
+    for (const q of doc.account_qrs ?? []) {
+      if (!clean(q.account) || !qrSize(String(q.dots))) continue;
+      saveQr(db, clean(q.account), q.dots);
+      setQrInWidget(db, clean(q.account), !!q.widget);
     }
     for (const p of doc.goal_places ?? []) if (clean(p.goal) && clean(p.account)) db.run(`INSERT OR IGNORE INTO goal_places (goal, account, amount) VALUES (?, ?, ?)`, clean(p.goal), clean(p.account), num(p.amount));
     for (const g of doc.goal_moves ?? []) if (clean(g.name) && isDate(g.month_start)) db.run(`INSERT INTO goal_moves (name, month_start, delta, kind) VALUES (?, ?, ?, ?)`, clean(g.name), g.month_start, num(g.delta), g.kind ?? "");

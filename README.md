@@ -13,6 +13,7 @@ This is the phone app, made with Expo and React Native. It works offline, with n
 - Plans ahead: bills, limits, debts, cash flow, net worth
 - Reads Cashew exports, on Android by itself
 - Notes payments from your bank and wallet notifications, on Android, for you to check
+- Keeps the QR code of each account, and shows it, your month and a goal in widgets on the home screen, on Android
 - Locks with your fingerprint, face or the phone's PIN
 - Saves a backup that the website can open too
 
@@ -71,7 +72,7 @@ Before pushing: `npm run typecheck && npm run lint && npm test && npx expo-docto
 │   ├── data/           # Tables, and reading and changing them
 │   ├── lib/            # Helpers
 │   └── store.ts        # How screens read and change data
-├── modules/            # Our own native code for Android: reading Downloads, and payment notifications
+├── modules/            # Our own native code for Android: reading Downloads, payment notifications, and widgets
 ├── scripts/            # Building and signing the APK
 ├── tests/              # Run on the computer, no phone needed
 ├── assets/             # Logo and icons
@@ -92,9 +93,11 @@ Before pushing: `npm run typecheck && npm run lint && npm test && npx expo-docto
 | [App lock](./docs/app-lock.md) | Fingerprint, face or PIN, and when it asks |
 | [Payment capture](./docs/payment-capture.md) | Reading payments from bank and wallet notifications, and checking them |
 | [Notifications](./docs/notifications.md) | What the phone reminds you of, and when |
+| [QR codes and widgets](./docs/home-widgets.md) | The QR of an account, and the four home screen widgets |
 | [Backup](./docs/backup.md) | Saving, restoring, undo |
 | [Build and share](./docs/build-and-share.md) | APK, signing, releases |
 | [Decision 1: lock, payment capture, notifications](./docs/adr/0001-lock-capture-notifications.md) | Why they work this way, and what is built |
+| [Decision 2: QR codes and widgets](./docs/adr/0002-qr-codes-and-widgets.md) | Why they work this way |
 
 How to write these: [DOCS.md](./DOCS.md). Look and feel: [DESIGN.md](./DESIGN.md). Rules for changing the code: [AGENTS.md](./AGENTS.md).
 

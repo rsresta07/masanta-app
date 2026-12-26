@@ -19,7 +19,7 @@ export default function Captured() {
   // It takes the place of the card, so it is where the thumb already is.
   const undo = gone ? (
     <Between>
-      <Txt color="mutedText" lines={1} style={{ flex: 1 }}>Dismissed: {gone.item.name || gone.item.from}</Txt>
+      <Txt color="mutedText" lines={1} style={{ flex: 1 }}>Ignored: {gone.item.name || gone.item.from}</Txt>
       <Button small variant="ghost" title="Undo" onPress={() => { setError(change((db) => undoDismiss(db, gone.item))); setGone(null); }} />
     </Between>
   ) : null;
@@ -31,7 +31,7 @@ export default function Captured() {
         {source === "capture" ? (
           <Card title="Nothing to check" note="New payments show up here when you open the app." />
         ) : (
-          <Card title="Let your phone note payments" note="Your bank and wallet already tell you about each payment. Masanta can read that and prepare the entry.">
+          <Card title="Let your phone write down payments" note="Your bank and wallet already tell you about each payment. Masanta can read that and prepare the entry.">
             <Button title="Set it up in Settings" onPress={() => router.push("/settings")} />
           </Card>
         )}
@@ -40,7 +40,7 @@ export default function Captured() {
   }
   return (
     <Screen>
-      <Txt kind="small" color="mutedText">These do not count yet. Add what is right and dismiss the rest.</Txt>
+      <Txt kind="small" color="mutedText">These do not count yet. Tap Add if it is right, and Ignore if you do not want it.</Txt>
       <Problem text={error} />
       {list.slice(0, SHOWN).map((t, i) => (
         <Fragment key={t.id}>
@@ -82,11 +82,11 @@ function Item({ t, onError, onDismiss }: { t: ToCheck; onError: (text: string) =
       {t.twin && !move ? <Txt kind="small" color="warning">{t.twin.from} told you about the same amount within 10 minutes{t.twin.waiting ? "" : ", and that one is added"}. Maybe it is the same payment.</Txt> : null}
       {move ? <Txt kind="small" color="warning">The same amount left {move.from} and reached {move.to}. Maybe you moved it yourself.</Txt> : null}
       {t.typed ? <Txt kind="small" color="warning">You already have an entry with this amount: {t.typed}.</Txt> : null}
-      {move ? <Button small variant="secondary" title="Moved between my accounts" onPress={() => onError(change((db) => addAsMove(db, t, rates)))} /> : null}
+      {move ? <Button small variant="secondary" title="Yes, I moved it myself" onPress={() => onError(change((db) => addAsMove(db, t, rates)))} /> : null}
       <Row style={{ flexWrap: "wrap", gap: 8 }}>
         {clear ? <Button small variant="secondary" title="Add" onPress={() => onError(change((db) => addChecked(db, t, [asEntry(t)], rates)))} /> : null}
-        <Button small variant={clear || move ? "ghost" : "secondary"} title={clear ? "Edit first" : "Fill in and add"} onPress={() => router.push({ pathname: "/entry", params: { check: t.id } })} />
-        <Button small variant="ghost" title="Dismiss" onPress={onDismiss} />
+        <Button small variant={clear || move ? "ghost" : "secondary"} title={clear ? "Change, then add" : "Fill in and add"} onPress={() => router.push({ pathname: "/entry", params: { check: t.id } })} />
+        <Button small variant="ghost" title="Ignore" onPress={onDismiss} />
       </Row>
     </Card>
   );

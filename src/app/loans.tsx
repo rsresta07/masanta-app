@@ -35,10 +35,10 @@ export default function Loans() {
   };
   return (
     <Screen>
-      {part("lent", "Owed to you", "Nobody owes you anything.", "Got back", "Add money you lent")}
-      {part("borrowed", "You owe", "You owe nobody anything.", "Pay back", "Add money you borrowed")}
+      {part("lent", "People owe you", "Nobody owes you anything.", "Got it back", "I lent money")}
+      {part("borrowed", "You owe people", "You owe nobody anything.", "I paid back", "I borrowed money")}
       <Txt kind="small" color="mutedText">Lending is not spending and borrowing is not income. Loans with interest, such as from a bank, belong under Planner, Debts.</Txt>
-      <Sheet open={settling !== null} onClose={() => setSettling(null)} title={settling?.kind === "lent" ? `Back from ${settling.person}` : `Pay back ${settling?.person ?? ""}`}>
+      <Sheet open={settling !== null} onClose={() => setSettling(null)} title={settling?.kind === "lent" ? `${settling.person} paid you back` : `You paid ${settling?.person ?? ""} back`}>
         {settling ? <Settle key={settling.kind + settling.person} loan={settling} onDone={() => setSettling(null)} /> : null}
       </Sheet>
     </Screen>
@@ -61,10 +61,10 @@ function Settle({ loan, onDone }: { loan: Loan; onDone: () => void }) {
   };
   return (
     <>
-      <AmountField label="Amount in NPR" value={amount} onChangeText={setAmount} />
-      <Select label={loan.kind === "lent" ? "Paid into" : "Paid from"} value={account} options={[{ value: "", label: "No account" }, ...accounts.map((a) => ({ value: a.account, label: `${a.account} (${formatMoney(a.amount, a.currency)})` }))]} onChange={setAccount} />
-      <DateField label="Date" value={date} onChange={setDate} />
-      <Txt kind="small" color="mutedText">For a part of it, enter just that part. The rest stays on the list.</Txt>
+      <AmountField label="How much? (NPR)" value={amount} onChangeText={setAmount} />
+      <Select label={loan.kind === "lent" ? "Which account did it go into?" : "Which account did you pay from?"} value={account} options={[{ value: "", label: "No account" }, ...accounts.map((a) => ({ value: a.account, label: `${a.account} (${formatMoney(a.amount, a.currency)})` }))]} onChange={setAccount} />
+      <DateField label="When?" value={date} onChange={setDate} />
+      <Txt kind="small" color="mutedText">Was it only a part? Enter just that part. The rest stays on the list.</Txt>
       <Problem text={error} />
       <Button title="Save" onPress={save} />
     </>

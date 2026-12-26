@@ -8,7 +8,7 @@ import { SAVINGS_BUCKET } from "@/lib/money";
 import { projectGoal, type GoalProjection } from "@/lib/whatif";
 import { useData, useWorkspace } from "@/store";
 
-const CUTS = [0, 10, 25, 50, 100].map((value) => ({ value, label: value ? `-${value}%` : "Keep" }));
+const CUTS = [0, 10, 25, 50, 100].map((value) => ({ value, label: value === 100 ? "All" : value ? `${value}%` : "Same" }));
 const when = (p: GoalProjection) => (p.months === null ? "never at this rate" : p.months === 0 ? "already done" : `${p.months} ${p.months === 1 ? "month" : "months"} (${p.label})`);
 
 /** Try spending less on something and see how much sooner a goal is done. Changes nothing. */
@@ -27,10 +27,10 @@ export function WhatIf() {
   const left = goal ? goal.target_amount - goal.collected_total : 0;
   return (
     <>
-      <Card title={`That frees ${formatNPR(freed)} a month`} note={freed > 0 ? `${formatNPR(freed * 12)} a year` : "Pick a cut below. Nothing here changes your real budget."}>
+      <Card title={`That frees ${formatNPR(freed)} a month`} note={freed > 0 ? `${formatNPR(freed * 12)} a year` : "Pick below where you would spend less."}>
         {goal ? (
           <>
-            <Select label="Put it toward" value={goal.name} options={goals.map((g) => ({ value: g.name, label: g.name }))} onChange={setName} />
+            <Select label="Which goal should get it?" value={goal.name} options={goals.map((g) => ({ value: g.name, label: g.name }))} onChange={setName} />
             <Txt color="mutedText">Now, at {formatNPR(goal.monthly_pace)} a month: {when(projectGoal(left, goal.monthly_pace, label))}</Txt>
             <Txt bold color="primary">With the cuts: {when(projectGoal(left, goal.monthly_pace + freed, label))}</Txt>
           </>
@@ -38,7 +38,7 @@ export function WhatIf() {
           <Txt color="mutedText">Add a goal to see how much sooner it gets done.</Txt>
         )}
       </Card>
-      <Card title="Spend less on">
+      <Card title="Spend less on" note="Pick how much less you would spend on each. These are next month's likely amounts.">
         {spending.map((c) => (
           <View key={c.category + c.bucket} style={{ gap: 6 }}>
             <Between>

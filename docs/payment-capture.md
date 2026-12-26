@@ -17,7 +17,7 @@ src/capture.ts            takes them over when the app comes to the front
         │
 src/data/captured.ts ──── src/core/payment.ts    amount, in or out, name
         │
-src/app/captured.tsx      Payments to check: add, edit first, or dismiss
+src/app/captured.tsx      Payments to check: add, change first, or ignore
 ```
 
 ---
@@ -37,7 +37,7 @@ src/app/captured.tsx      Payments to check: add, edit first, or dismiss
 
 ## 3. Workflows & Edge Cases
 
-**Setting it up** (Settings, Where spending comes from)
+**Setting it up** (Settings, How do you add your spending?)
 
 1. Choose **From payment notifications**. Coming from Cashew, it offers to bring in the newest export first.
 2. Give access to notifications. If Android says "Restricted setting": App info, three dots, Allow restricted settings, then try again.
@@ -53,7 +53,7 @@ src/app/captured.tsx      Payments to check: add, edit first, or dismiss
 - Failed payments, offers and plain balances are left out.
 - If more than one amount could be meant, the amount stays empty.
 - The category comes from the last entry with the same name.
-- A message is erased as soon as you add or dismiss it.
+- A message is erased as soon as you add or ignore it.
 
 **Nothing shows up?** *Check my notifications now* in Settings looks again and says what became of each message: kept, another sender, from before it was switched on, a login code, or no amount.
 

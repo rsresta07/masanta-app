@@ -8,7 +8,7 @@ Binding rules for every agent working in this folder. The phone app: Expo SDK 58
 - **M-42** Docs: follow `DOCS.md`. A change of a screen, table, setting, the backup, the Cashew import or the build updates its file in `docs/`, and `README.md` when that lists it, in the same change. Read `DOCS.md` only when working on docs.
 - **M-1** Read this file and `DESIGN.md` in full. `docs/LEARN-EXPO.md` explains the folders to a beginner; keep it true when you move things.
 - **M-2** Expo changes every release. Check the docs for the SDK in `package.json` before using an Expo or React Native API: `npx @expo/agent-cli docs:search <query>`, or `https://docs.expo.dev/versions/v58.0.0/`.
-- **M-3** The owner runs the app on a real phone, both in Expo Go and installed from `npm run apk`. It must keep working in Expo Go: use only native modules it includes. If a feature needs another one, ask first. The two so far are our own `modules/all-files-access` and `modules/payment-capture`, which are null in Expo Go; the feature then hides or explains itself.
+- **M-3** The owner runs the app on a real phone, both in Expo Go and installed from `npm run apk`. It must keep working in Expo Go: use only native modules it includes. If a feature needs another one, ask first. The three so far are our own `modules/all-files-access`, `modules/payment-capture` and `modules/home-widgets`, which are null in Expo Go; the feature then hides or explains itself.
 
 ## 2. Where things go
 
@@ -18,7 +18,7 @@ Binding rules for every agent working in this folder. The phone app: Expo SDK 58
 | `src/data/` | Everything that reads or writes SQLite | `core`, `lib`, `data` |
 | `src/lib/` | Formatting and small calculations, shared with the web app | `core/types`, `core/bs`, `lib` |
 | `src/files.ts`, `src/cashewFolder.ts` | Files in and out: the picker, sharing, saving a backup, and finding Cashew's exports in Downloads |
-| `src/capture.ts`, `src/notices.ts`, `src/lock.ts` | The phone's side of payment capture, notifications and the lock | `data`, `lib`, `modules`; the last two also `store` | `data`, `core`, `modules` |
+| `src/capture.ts`, `src/notices.ts`, `src/lock.ts`, `src/widgets.ts` | The phone's side of payment capture, notifications, the lock and the widgets | `data`, `lib`, `modules`; the last three also `store` | `data`, `core`, `modules` |
 | `modules/` | Our own native code (Kotlin), one folder per module | nothing of ours |
 | `src/store.ts` | `useData` to read, `change` to write | `data`, `lib` |
 | `src/components/` | Building blocks with no knowledge of a screen | `store`, `lib`, `core`, `theme` |
@@ -68,11 +68,13 @@ Binding rules for every agent working in this folder. The phone app: Expo SDK 58
 - **M-29** Automatic Cashew updates exist only here; the web app has no access to the phone's files. `source` on months and `external_id` on entries in a backup are written and read only by this app.
 - **M-33** Only here, not on the web: repeating entries (`data/repeats.ts`) and the page to add and edit accounts (`app/accounts.tsx`; the web does it in Settings).
 - **M-34** `hidden` in `account_prefs` only leaves an account out of the row on Home. Totals, forecasts and every picker (the entry form above all) keep it. The web app does not have it.
-- **M-43** The app lock lives in `src/lock.ts`. Anything that shows or exports data outside `LockCover` (a crash page, a new kind of window) must call `mayOpen()` first. Never add a PIN of our own: a forgotten one loses data that exists nowhere else.
+- **M-43** The app lock lives in `src/lock.ts`. Anything that shows or exports data outside `LockCover` (a crash page, a new kind of window) must call `mayOpen()` first. The one exception is `QrActivity.kt` (M-48). Never add a PIN of our own: a forgotten one loses data that exists nowhere else.
 - **M-44** Notifications are planned in `data/notices.ts` and handed to the phone in `src/notices.ts`. Never put an amount in one. Import the parts of `expo-notifications` one by one from its `build/` folder, never from the package itself: that also starts its push service.
 - **M-45** One source of spending at a time: change it only with `setSpendingSource` (`data/captured.ts`), never by writing `cashew-auto` or `capture`. Nothing captured counts before the person adds it, and an unclear amount stays empty, never guessed.
 - **M-46** `PaymentListener.kt` must drop everything that is not from a chosen app or sender before storing it, and login codes always. Never log a message. A new wording for `core/payment.ts` comes with a test whose names, numbers and amounts are made up. Compare senders only with `nameKey` (Kotlin and `data/captured.ts` alike), and read the notification list again after the sources change: a message can be there before its sender is chosen.
 - **M-47** Months can be Nepali or English (`docs/months.md`), here and on the web, where the choice belongs to a budget. Never assume which: use `core/bs.ts`, `monthNames()` and `calendar()`, and never write "Nepali month" in a text everyone sees. A month number means nothing in the other calendar, so never keep one in the database or in state across a change. Only `changeCalendar` changes the choice, and `restoreBackup`, which follows the file. A new column that holds a month start, a due day or an amount per month must be moved in `data/calendar.ts` too, with a test that totals, accounts and goals stay equal. `cmd/calendar_change.go` in the API must do the same: both are tested with `tests/calendar-cases.json`. After changing the rules, make it again with `npx tsx tests/makeCalendarCases.ts 10 tests/calendar-cases.json` and copy it to `cmd/testdata/` there.
+- **M-48** Widgets and `QrActivity.kt` are outside the app lock (`docs/home-widgets.md`). They get only what `widgetData` (`data/widgets.ts`) hands over: no amount unless `widget-amounts` is on, no QR unless it was chosen for the widget. Kotlin never reads the database. Never put a real QR code, or its text, in the repo.
+- **M-49** Words on a screen follow `DESIGN.md` section 8. A choice (`Chips`, `Select`, a grid) always has a name over it, a result is shown next to the button that caused it, and a row of fields fits at 390 px without cutting a word or an amount: look at it with real-sized amounts.
 - **M-16** The app never sends data anywhere. The only request is the exchange rate download in `data/rates.ts`, started by the person.
 
 ## 5. Commands

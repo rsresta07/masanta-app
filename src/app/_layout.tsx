@@ -15,6 +15,7 @@ import { cameBack, loadLock, wentAway } from "@/lock";
 import { canNotify, planSoon, startNotices } from "@/notices";
 import { loadPreferences, wakeUp } from "@/store";
 import { useColors } from "@/theme";
+import { startWidgets, updateWidgets } from "@/widgets";
 
 // Expo Router shows this when a screen throws.
 export { Crash as ErrorBoundary } from "@/features/Crash";
@@ -22,6 +23,7 @@ export { Crash as ErrorBoundary } from "@/features/Crash";
 loadPreferences();
 loadLock();
 startNotices();
+startWidgets();
 
 export default function RootLayout() {
   const c = useColors();
@@ -32,6 +34,7 @@ export default function RootLayout() {
       cameBack();
       wakeUp();
       planSoon(); // another day may have started
+      updateWidgets();
     };
     front();
     const sub = AppState.addEventListener("change", (state) => {

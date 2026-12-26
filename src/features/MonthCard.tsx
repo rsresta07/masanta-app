@@ -31,7 +31,7 @@ export function MonthDetails({ month: m }: { month: BudgetMonth }) {
         <Fact strong label="Left" value={formatNPR(left)} color={left < 0 ? "destructive" : "foreground"} />
       </Card>
 
-      <Card title="Against your budget" note={m.budget > 0 ? `${formatNPR(m.budget)} to spend this month` : "No budget set. Tap Edit to add one."}>
+      <Card title="How your budget is going" note={m.budget > 0 ? `${formatNPR(m.budget)} to spend this month` : "No budget set. Tap Edit to add one."}>
         {bucketTargets(m).filter((t) => t.bucket !== SAVINGS_BUCKET).map((t) => {
           const used = spending.filter((e) => e.bucket === t.bucket).reduce((s, e) => s + e.amount, 0);
           const over = t.target > 0 && used > t.target;
@@ -39,9 +39,9 @@ export function MonthDetails({ month: m }: { month: BudgetMonth }) {
             <View key={t.bucket} style={{ gap: 6 }}>
               <Between>
                 <Txt>{bucketLabel(t.bucket)}</Txt>
-                <Txt kind="small" color="mutedText"><Txt kind="small" amount color={over ? "destructive" : "foreground"}>{formatNPR(used)}</Txt> of {formatNPR(t.target)}</Txt>
+                <Txt kind="small" color="mutedText"><Txt kind="small" amount color={over ? "destructive" : "foreground"}>{formatNPR(used)}</Txt>{t.target > 0 ? ` of ${formatNPR(t.target)}` : " spent"}</Txt>
               </Between>
-              <Bar value={used} max={t.target} color={over ? c.destructive : c.primary} />
+              {t.target > 0 ? <Bar value={used} max={t.target} color={over ? c.destructive : c.primary} /> : null}
             </View>
           );
         })}
@@ -63,7 +63,7 @@ export function MonthDetails({ month: m }: { month: BudgetMonth }) {
       {m.incomes.length ? <Card title="Income">{m.incomes.map((i) => <Fact key={i.source} label={i.source} value={formatNPR(i.amount)} color="primary" />)}</Card> : null}
       <Card title="Accounts">
         {m.accounts.map((a) => <Fact key={a.account} label={a.account} hint={[a.savings && "Savings, not money to spend", a.in_goals && `${formatMoney(a.in_goals, a.currency)} of it is for goals`].filter(Boolean).join(". ") || undefined} value={formatMoney(heldIn(a), a.currency)} />)}
-        {m.is_current ? <Button small variant="secondary" title="Choose or edit accounts" onPress={() => router.push("/accounts")} /> : null}
+        {m.is_current ? <Button small variant="secondary" title="Edit accounts" onPress={() => router.push("/accounts")} /> : null}
       </Card>
     </>
   );

@@ -17,7 +17,7 @@ export function WaitingEntry() {
   const due = useSetting("due-problem");
   if (!due) return null;
   return (
-    <Card title="A repeating entry is waiting">
+    <Card title="Something that repeats was not added">
       <Txt>{due}</Txt>
       <Button small variant="secondary" title="Open Settings" onPress={() => router.push("/settings")} />
     </Card>

@@ -6,8 +6,8 @@ import { changeCalendar } from "@/data/calendar";
 import { change, useSetting } from "@/store";
 
 const CALENDARS: { value: Calendar; label: string }[] = [
-  { value: "nepali", label: "Nepali" },
-  { value: "english", label: "English" },
+  { value: "nepali", label: "Nepali months" },
+  { value: "english", label: "English months" },
 ];
 
 export function CalendarCard({ onDone }: { onDone: (message: string) => void }) {
@@ -30,7 +30,7 @@ export function CalendarCard({ onDone }: { onDone: (message: string) => void }) 
     );
   };
   return (
-    <Card title="Months" note={now === "english" ? "Your budget runs from the 1st of January, February and so on." : "Your budget runs from the 1st of Baisakh, Jestha and so on."}>
+    <Card title="Nepali or English months" note={now === "english" ? "Your budget runs from the 1st of January, February and so on." : "Your budget runs from the 1st of Baisakh, Jestha and so on."}>
       <Chips options={CALENDARS} value={now} onChange={pick} />
       <Problem text={error} />
     </Card>

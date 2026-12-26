@@ -134,11 +134,11 @@ function Check({ data, preview: p, file, onCancel, onDone }: { data: CashewResul
         ))}
       </Card>
       {overlap ? (
-        <Card title={`${count(overlap, "month is", "months are")} already in this app`} note={existing === "keep" ? "Only months that are missing are added." : "What you typed here for those months is replaced. Settings can undo it."}>
+        <Card title={`${count(overlap, "month is", "months are")} already in this app`} note={existing === "keep" ? "Only months that are missing are added." : "What you typed here for those months is replaced. You can undo this once, in Settings."}>
           <Chips options={[{ value: "keep", label: "Keep mine" }, { value: "replace", label: "Use Cashew's" }]} value={existing} onChange={setExisting} />
         </Card>
       ) : null}
-      <Card title="Check what each category is" note="Needs are things you must pay, wants are nice to have, savings is money you put away. We guessed; change any that look wrong.">
+      <Card title="Is each one a need, a want or savings?" note="Needs are things you must pay, wants are nice to have, savings is money you put away. We guessed; change any that look wrong.">
         {(all ? p.categories : p.categories.slice(0, FIRST)).map((c) => (
           <View key={c.name} style={{ gap: 8 }}>
             <Row>
@@ -148,7 +148,7 @@ function Check({ data, preview: p, file, onCancel, onDone }: { data: CashewResul
                 <Txt kind="small" color="mutedText">{formatNPR(c.total)} in all</Txt>
               </View>
             </Row>
-            <BucketPicker value={buckets[c.name]} onChange={(b) => setBuckets({ ...buckets, [c.name]: b })} />
+            <BucketPicker bare value={buckets[c.name]} onChange={(b) => setBuckets({ ...buckets, [c.name]: b })} />
           </View>
         ))}
         {p.categories.length > FIRST ? <Button small variant="secondary" title={all ? "Show fewer" : `Show ${p.categories.length - FIRST} more`} onPress={() => setAll(!all)} /> : null}

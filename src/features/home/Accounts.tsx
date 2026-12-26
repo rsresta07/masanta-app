@@ -30,7 +30,7 @@ export function Accounts({ accounts, rates }: { accounts: AccountBalance[]; rate
           </View>
         ))}
       </ScrollView>
-      <Button small variant="secondary" title="Choose or edit accounts" onPress={() => router.push("/accounts")} />
+      <Button small variant="secondary" title="Edit accounts" onPress={() => router.push("/accounts")} />
     </View>
   );
 }

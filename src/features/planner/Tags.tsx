@@ -17,7 +17,7 @@ export function Tags() {
   const entries = useData((db) => (open ? tagEntries(db, open) : []), [open]);
   return (
     <>
-      <Card title="Tags" note="Add up one event across categories. A tag only labels money; it does not add spending. Typing #dashain in a one-line entry tags it too." right={<IconButton icon={Plus} label="Tag an amount" color="primary" onPress={() => setAdding(true)} />}>
+      <Card title="Tags" note="A tag is only a label. It does not add spending. Tap + to put a tag on an amount, or type #dashain when you add something in one line." right={<IconButton icon={Plus} label="Tag an amount" color="primary" onPress={() => setAdding(true)} />}>
         {tags.map((t) => (
           <Pressable key={t.tag} accessibilityRole="button" onPress={() => setOpen(t.tag)}>
             <Between style={{ minHeight: 48 }}>
@@ -42,7 +42,7 @@ export function Tags() {
           </Between>
         ))}
       </Sheet>
-      <Sheet open={adding} onClose={() => setAdding(false)} title="Tag an amount"><TagForm onDone={() => setAdding(false)} /></Sheet>
+      <Sheet open={adding} onClose={() => setAdding(false)} title="Put a tag on an amount"><TagForm onDone={() => setAdding(false)} /></Sheet>
     </>
   );
 }
@@ -60,12 +60,12 @@ function TagForm({ onDone }: { onDone: () => void }) {
   };
   return (
     <>
-      <Field label="Tag" placeholder="dashain" autoCapitalize="none" value={tag} onChangeText={setTag} />
+      <Field label="Name of the tag" placeholder="dashain" autoCapitalize="none" value={tag} onChangeText={setTag} />
       <AmountField label="Amount (NPR)" value={amount} onChangeText={setAmount} />
       <Field label="Note (optional)" value={note} onChangeText={setNote} />
       <DateField label="Date" value={date} onChange={setDate} />
       <Problem text={error} />
-      <Button title="Save" onPress={save} />
+      <Button title="Add" onPress={save} />
     </>
   );
 }

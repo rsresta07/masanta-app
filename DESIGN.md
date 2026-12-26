@@ -32,6 +32,8 @@ All colors live in `src/theme.ts`. Get them with `useColors()`; never write a he
 
 - Color never carries a meaning alone: a word or a sign says it too.
 - Category colors come from the person's own categories and appear only on icons and bars.
+- A QR code is always black on white with its empty border, also in dark, or phones can't read it.
+- The widgets repeat these colors in `modules/home-widgets` (`values/`, `values-night/`). Change both.
 - Transparent versions are made with `tint(color, 0.15)`.
 
 ## 3. Type
@@ -81,7 +83,7 @@ Use these from `src/components/` before making something new.
 | A page that scrolls and makes room for the keyboard | `Screen` |
 | A group of things | `Card` with `title`, `note`, `right` |
 | Name on the left, amount on the right | `Fact` |
-| Pick one of a few | `Chips` |
+| Pick one of a few | `Chips`, inside `Labeled` unless the card title already asks the question. `wrap` when they do not fit in one line |
 | Pick one of many | `Select`: a dropdown right under the field, or above it when there is no room. Never a list from below |
 | Type text, an amount, a date | `Field`, `AmountField`, `DateField` |
 | Any number | `AmountField`, which opens our own number pad in the form, under the field, and does sums. It never covers the page. Put fields that share a line in one `PadRow`. Never the phone's number keyboard. `signed` where it may be below 0 |
@@ -94,6 +96,7 @@ Use these from `src/components/` before making something new.
 | Months compared | `BarChart` |
 
 - When the app keeps itself up to date, Home says how fresh the figures are in one `small` line. It becomes a card only when something needs a look, with the button that fixes it.
+- What happened, or went wrong, stands right next to the button that was tapped, never at the top of a long page.
 - One primary button per screen or sheet. The rest are `secondary` or `ghost`.
 - Long lists use `SectionList` or `FlatList`, never `Screen` with hundreds of rows.
 - Forms: amount first, then category. Remember the last account. Never clear a form after an error.
@@ -111,7 +114,11 @@ Use these from `src/components/` before making something new.
 - **Needs, Wants, Savings**, never the stored names (`Fundamentals`, `Fun Bucket`, `Future You`).
 - "Income", never "expected income" or "net income".
 - "will likely cost", never "projected" or "forecasted".
-- Buttons say what happens: "Add spending", "Restore a backup". Not "Submit" or "OK".
+- Buttons say what happens: "Add spending", "Restore a backup". Not "Submit" or "OK". One that records something is said by the person: "I paid it", "Got it back". Never a word that could be a state, such as "Paid".
+- A field asks its question when the name alone could be misread: "Which account did you pay from?", not "Paid from".
+- **Needs, wants** and other words of our own are explained where they are chosen, in one line.
+- Never a second forecast that says something else than the one above it.
+- An account is for **Spending** or **Saving**. The two groups are "Money to spend" and "Savings".
 - An error says what to do: "Enter an amount greater than 0."
 - An empty list says how to fill it. No jokes, no exclamation marks.
 

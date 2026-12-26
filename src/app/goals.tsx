@@ -1,6 +1,6 @@
 /** Savings goals: how far, how fast, and moving money in or out. */
 import { useRouter } from "expo-router";
-import { ArrowRightLeft, History, Pencil, Plus } from "@/components/icons";
+import { Plus } from "@/components/icons";
 import { useState } from "react";
 import { View } from "react-native";
 import { DateField } from "@/components/DateField";
@@ -52,7 +52,7 @@ export default function Goals() {
         {savingsAccounts.map((a) => <Fact key={a.account} label={a.account} value={formatMoney(a.amount, a.currency)} />)}
         <Button small variant="secondary" title="Choose which accounts are savings" onPress={() => router.push("/accounts")} />
       </Card>
-      {!goals.length ? <Card><Txt color="mutedText">No goals yet. Add one, then put money in from an account or with a savings entry of the same name.</Txt></Card> : null}
+      {!goals.length ? <Card><Txt color="mutedText">No goals yet. A goal is something you save for, such as a laptop or a trip. Tap New goal to make one, then add money to it.</Txt></Card> : null}
       {goals.map((g) => {
         const o = goalOutlook(g, label);
         return (
@@ -64,7 +64,7 @@ export default function Goals() {
             {g.target_amount > 0 ? <Bar value={g.collected_total} max={g.target_amount} height={10} /> : null}
             <Txt kind="small" color="mutedText">
               {g.target_amount <= 0
-                ? "No target set. Edit it to add one."
+                ? "You have not said how much you need. Tap Edit to add it."
                 : o.remaining <= 0
                 ? "Done. You have it all."
                 : g.monthly_pace > 0
@@ -81,9 +81,9 @@ export default function Goals() {
             ) : null}
             <Sources list={g.sources} />
             <Row style={{ flexWrap: "wrap", gap: 4 }}>
-              <Button small variant="secondary" icon={ArrowRightLeft} title="Move" onPress={() => setMove(g)} />
-              <Button small variant="ghost" icon={History} title="History" onPress={() => setHistory(g.name)} />
-              <Button small variant="ghost" icon={Pencil} title="Edit" onPress={() => setEdit(g)} />
+              <Button small variant="secondary" title="Add or take out" name={`Add or take out: ${g.name}`} onPress={() => setMove(g)} />
+              <Button small variant="ghost" title="History" name={`History of ${g.name}`} onPress={() => setHistory(g.name)} />
+              <Button small variant="ghost" title="Edit" name={`Edit ${g.name}`} onPress={() => setEdit(g)} />
             </Row>
           </Card>
         );
@@ -94,7 +94,7 @@ export default function Goals() {
       <Sheet open={!!history} onClose={() => setHistory("")} title={history}>
         {history ? <GoalHistory goal={history} onOpen={() => setHistory("")} /> : null}
       </Sheet>
-      <Sheet open={!!move} onClose={() => setMove(null)} title={move ? `Move money: ${move.name}` : ""}>
+      <Sheet open={!!move} onClose={() => setMove(null)} title={move ? `${move.name}: add or take out` : ""}>
         {move ? <MoveForm goal={move} onDone={() => setMove(null)} /> : null}
       </Sheet>
     </Screen>
@@ -118,7 +118,7 @@ const SHOWN = 40;
 /** Where a goal's money came from and what it paid for. */
 function GoalHistory({ goal, onOpen }: { goal: string; onOpen: () => void }) {
   const list = useData((db) => goalEntries(db, goal, SHOWN), [goal]);
-  if (!list.length) return <Txt color="mutedText">Nothing yet. Add money with + and choose To a goal.</Txt>;
+  if (!list.length) return <Txt color="mutedText">Nothing yet. Tap Add or take out on the goal, or + and To a goal.</Txt>;
   return (
     <>
       {list.map((e) => <EntryRow key={e.id} entry={e} showDate goalView onOpen={onOpen} />)}
@@ -143,8 +143,8 @@ function GoalForm({ goal, onDone }: { goal: Goal | null; onDone: () => void }) {
   };
   return (
     <>
-      <Field label="Name" placeholder="Laptop" value={name} onChangeText={setName} editable={!goal} />
-      <AmountField label="How much you need (NPR)" value={target} onChangeText={setTarget} />
+      <Field label="What are you saving for?" placeholder="Laptop" value={name} onChangeText={setName} editable={!goal} />
+      <AmountField label="How much you need (NPR, optional)" value={target} onChangeText={setTarget} />
       <AmountField label="Saved so far (NPR)" value={have} onChangeText={setHave} />
       <DateField label="By when (optional)" value={date} onChange={setDate} optional />
       <Field label="Note (optional)" value={remarks} onChangeText={setRemarks} />
@@ -183,12 +183,12 @@ function MoveForm({ goal, onDone }: { goal: Goal; onDone: () => void }) {
   };
   return (
     <>
-      <Chips options={[{ value: 1, label: "Into the goal" }, { value: 0, label: "Back to an account" }]} value={toGoal} onChange={(v) => { setToGoal(v); setKeep(null); }} />
-      <Select label={toGoal ? "From" : "To"} value={account} onChange={setAccount} options={accounts.map((a) => ({ value: a.account, label: `${a.account} (${formatMoney(a.amount, a.currency)})` }))} />
-      <Select label={toGoal ? "Keep it in" : "Take it out of"} value={keep} onChange={setKeep} options={accounts.map((a) => ({ value: a.account, label: a.account === account ? `Same account (${account})` : keptLabel(goal, a.account) }))} />
+      <Chips options={[{ value: 1, label: "Add money" }, { value: 0, label: "Take money out" }]} value={toGoal} onChange={(v) => { setToGoal(v); setKeep(null); }} />
+      <Select label={toGoal ? "Take it from" : "Put it in"} value={account} onChange={setAccount} options={accounts.map((a) => ({ value: a.account, label: `${a.account} (${formatMoney(a.amount, a.currency)})` }))} />
+      <Select label={toGoal ? "Keep it in" : "It is kept in"} value={keep} onChange={setKeep} options={accounts.map((a) => ({ value: a.account, label: a.account === account ? `Same account (${account})` : keptLabel(goal, a.account) }))} />
       <AmountField label="Amount (NPR)" value={amount} onChangeText={setAmount} />
       <Problem text={error} />
-      <Button title="Move" onPress={save} />
+      <Button title={toGoal ? "Add to the goal" : "Take out of the goal"} onPress={save} />
     </>
   );
 }

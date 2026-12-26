@@ -51,12 +51,12 @@ export function SourceCard() {
     });
   };
   return (
-    <Card title="Where spending comes from" note={NOTE[source]}>
+    <Card title="How do you add your spending?" note={NOTE[source]}>
       <Chips wrap options={SOURCES} value={source} onChange={pick} />
       <Problem text={error} />
       <Txt kind="small" color="mutedText">You can always add an entry yourself as well.</Txt>
       {source === "capture" ? <CaptureSetup /> : null}
-      <Sheet open={moving} onClose={() => setMoving(false)} title="Moving from Cashew">
+      <Sheet open={moving} onClose={() => setMoving(false)} title="Switching from Cashew">
         <Moving onDone={() => setMoving(false)} />
       </Sheet>
     </Card>

@@ -23,6 +23,18 @@ export async function pickFile(): Promise<Uint8Array | null> {
   return file.bytes();
 }
 
+/** Lets the person pick a picture and returns its address, to be read only. Null when they change their mind. */
+export async function pickPicture(): Promise<string | null> {
+  const { result: file, canceled } = await File.pickFileAsync({ mimeTypes: ["image/*"] });
+  return canceled ? null : file.uri;
+}
+
+/** Opens the share menu for a picture the app has made. */
+export async function sharePicture(uri: string, title: string) {
+  if (!(await Sharing.isAvailableAsync())) throw new UserError("This device can't share files.");
+  await Sharing.shareAsync(uri, { mimeType: "image/png", dialogTitle: title });
+}
+
 /** The browser preview has no phone file system. */
 async function pickInBrowser() {
   const input = document.createElement("input");

@@ -22,7 +22,7 @@ export function Debts() {
   const more = extra.trim() ? parseAmount(extra) || 0 : 0;
   return (
     <>
-      <Card title="What you owe" note={debts.length ? formatNPR(debts.reduce((s, d) => s + d.balance, 0)) : "Add a loan to see when it is paid off."} right={<IconButton icon={Plus} label="Add a debt" color="primary" onPress={() => setEdit("new")} />}>
+      <Card title="What you owe" note={debts.length ? formatNPR(debts.reduce((s, d) => s + d.balance, 0)) : "Tap + to add a loan and see when it is paid off."} right={<IconButton icon={Plus} label="Add a debt" color="primary" onPress={() => setEdit("new")} />}>
         {debts.map((d) => (
           <Between key={d.id}>
             <View style={{ flex: 1 }}>
@@ -37,7 +37,7 @@ export function Debts() {
         ))}
       </Card>
       {debts.some((d) => d.balance > 0) ? (
-        <Card title="Pay it off">
+        <Card title="Two ways to pay it off">
           <AmountField label="Extra you can pay each month (NPR)" value={extra} onChangeText={setExtra} />
           {PLANS.map((p) => {
             const plan = simulatePayoff(debts, more, p.key);
@@ -49,7 +49,7 @@ export function Debts() {
                   <Txt color="destructive">These payments never clear it. Pay more each month.</Txt>
                 ) : (
                   <>
-                    <Fact label="Free in" value={`${plan.months} ${plan.months === 1 ? "month" : "months"}`} />
+                    <Fact label="Paid off in" value={`${plan.months} ${plan.months === 1 ? "month" : "months"}`} />
                     <Fact label="Interest you pay" value={formatNPR(plan.totalInterest)} />
                     <Txt kind="small" color="mutedText">Order: {plan.order.join(", then ")}</Txt>
                   </>
@@ -80,10 +80,10 @@ function DebtForm({ debt, onDone }: { debt: Debt | null; onDone: () => void }) {
   };
   return (
     <>
-      <Field label="Name" placeholder="Bike loan" value={name} onChangeText={setName} editable={!debt} />
-      <AmountField label="Still owed (NPR)" value={balance} onChangeText={setBalance} />
-      <AmountField label="Interest, % a year" value={apr} onChangeText={setApr} />
-      <AmountField label="Least you pay a month (NPR)" value={min} onChangeText={setMin} />
+      <Field label="What is the loan for?" placeholder="Bike loan" value={name} onChangeText={setName} editable={!debt} />
+      <AmountField label="How much do you still owe? (NPR)" value={balance} onChangeText={setBalance} />
+      <AmountField label="Interest in % a year" value={apr} onChangeText={setApr} />
+      <AmountField label="What you must pay each month (NPR)" value={min} onChangeText={setMin} />
       <Problem text={error} />
       <Button title="Save" onPress={save} />
       {debt ? <Button title="Delete" variant="danger" onPress={() => confirm(`Delete "${debt.name}"?`, "", "Delete", () => { change((db) => deleteDebt(db, debt.id)); onDone(); })} /> : null}

@@ -37,6 +37,7 @@ screen
 | `debts`, `debt_balances` | What you owe, now and per month |
 | `tags` | Tagged amounts |
 | `account_prefs` | `savings`: kept apart from money to spend. `hidden`: not in the row on Home |
+| `account_qrs` | [The QR code of an account](./home-widgets.md), and whether the widget shows it |
 | `captured` | [Payments to check](./payment-capture.md), and those dealt with in the last 90 days. Not in a backup |
 | `rates` | NPR per unit of a currency |
 | `settings` | Small values by name, see below |
@@ -49,7 +50,8 @@ screen
 | `calendar` | `english`, or empty for [Nepali months](./months.md) |
 | `app-lock`, `app-lock-after` | [App lock](./app-lock.md) |
 | `notices`, `notices-off`, `notices-said` | [Notifications](./notifications.md) |
-| `last-account`, `quick-lines` | The account used last, and lines kept for one tap |
+| `last-account`, `quick-lines` | The account used last, and lines kept as buttons |
+| `widget-amounts`, `widget-goal` | [Widgets](./home-widgets.md) |
 | `last-backup`, `backup-later` | When to remind about a backup |
 | `safety-copy` | Everything as it was before the last restore, erase, replacing import or change of months |
 | `due-problem` | Why a repeating entry could not be added |
@@ -69,6 +71,7 @@ screen
 4. Looks for a newer Cashew export, when that is switched on.
 5. Takes over the payments read while it was closed.
 6. Plans the [notifications](./notifications.md) again.
+7. Hands the [widgets](./home-widgets.md) what they show.
 
 None of it may throw, or the app would close each time it is opened.
 

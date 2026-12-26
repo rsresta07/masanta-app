@@ -48,7 +48,7 @@ export function CashewUpdates({ onFirst, busy }: { onFirst: () => void; busy: bo
   const problem = useSetting("cashew-problem");
   if (Platform.OS !== "android") return null;
   if (!canFindExports()) {
-    return <Card title="Update by itself" note="The app can bring in new Cashew exports without being asked. That needs the installed app (not Expo Go) on Android 11 or newer." />;
+    return <Card title="Bring in new exports by itself" note="The app can bring in new Cashew exports without being asked. That needs the installed app (not Expo Go) on Android 11 or newer." />;
   }
   const turn = (on: boolean) => {
     if (!on) return void switchTo("self");
@@ -59,7 +59,7 @@ export function CashewUpdates({ onFirst, busy }: { onFirst: () => void; busy: bo
     });
   };
   return (
-    <Card title="Update by itself" note="Keep using Cashew. When you want this app up to date, export the data file there. It is brought in the next time you open this app.">
+    <Card title="Bring in new exports by itself" note="Keep using Cashew. When you want this app up to date, export the data file there. It is brought in the next time you open this app.">
       <Toggle label="Bring in new Cashew exports" value={u.on} onChange={turn} />
       {!u.on ? null : !u.allowed ? (
         <>

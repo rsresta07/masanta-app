@@ -48,6 +48,7 @@ While the lock is on, screenshots are blocked and the app is blank in the list o
 
 ## 4. Current Scope & Limitations
 
+- [Widgets](./home-widgets.md) are outside the lock, and so is the full-screen QR code the My QR widget opens. They show no amounts and no codes you did not allow.
 - It is a door, not encryption. The database and backup files are not encrypted.
 - Face ID does not work in Expo Go on an iPhone; the passcode does.
 - The browser preview has no lock.

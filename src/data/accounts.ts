@@ -9,6 +9,7 @@ import { localISO } from "../core/bs";
 import { clean, round2 } from "../core/num";
 import { normaliseCurrency, toNPR } from "../lib/currency";
 import { UserError, type Db } from "./db";
+import { removeQr } from "./qrs";
 import { getRates } from "./rates";
 
 export const accountPrefs = (db: Db) =>
@@ -122,6 +123,7 @@ export function updateAccount(db: Db, old: string, a: Omit<AccountInput, "curren
       db.run(`UPDATE entries SET to_account = ? WHERE to_account = ? COLLATE NOCASE`, name, old);
       db.run(`UPDATE goal_places SET account = ? WHERE account = ?`, name, old);
       db.run(`UPDATE recurring SET account = ? WHERE account = ? COLLATE NOCASE`, name, old);
+      db.run(`UPDATE OR REPLACE account_qrs SET account = ? WHERE account = ?`, name, old);
       db.run(`DELETE FROM account_prefs WHERE account = ?`, old);
       setAccountHidden(db, name, hidden);
     }
@@ -141,5 +143,6 @@ export function removeAccount(db: Db, account: string, now: Date) {
       moveStart(db, m.id, -(toNPR(h.amount, h.currency, getRates(db)) ?? 0));
       db.run(`DELETE FROM month_accounts WHERE id = ?`, h.id);
     }
+    removeQr(db, account); // nobody should pay into it any more
   });
 }

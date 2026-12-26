@@ -51,7 +51,7 @@ export function bucketAlerts(
       out.push({
         key: `${monthId}:${b.bucket}:100`,
         level: "over",
-        text: `${bucketLabel(b.bucket)} is over its target by ${formatNPR(b.spent - b.target)}.`,
+        text: `You spent ${formatNPR(b.spent - b.target)} more on ${bucketLabel(b.bucket).toLowerCase()} than you planned.`,
       });
     } else {
       const early = elapsed < 0.5;
@@ -59,8 +59,8 @@ export function bucketAlerts(
         key: `${monthId}:${b.bucket}:80`,
         level: "warn",
         text: early
-          ? `${bucketLabel(b.bucket)} has used ${Math.round(b.ratio * 100)}% of its target and the month is only ${Math.round(elapsed * 100)}% over.`
-          : `${bucketLabel(b.bucket)} has used ${Math.round(b.ratio * 100)}% of its target.`,
+          ? `You already used ${Math.round(b.ratio * 100)}% of your money for ${bucketLabel(b.bucket).toLowerCase()}, and only ${Math.round(elapsed * 100)}% of the month has passed.`
+          : `You used ${Math.round(b.ratio * 100)}% of your money for ${bucketLabel(b.bucket).toLowerCase()}.`,
       });
     }
   }
@@ -76,13 +76,13 @@ export function allowanceAlerts(allowances: Allowance[], monthId: string): Spend
       out.push({
         key: `${monthId}:limit:${a.category.toLowerCase()}:100`,
         level: "over",
-        text: `${a.category} is over its limit by ${formatNPR(a.spent - a.available)}.`,
+        text: `You are ${formatNPR(a.spent - a.available)} over your limit for ${a.category}.`,
       });
     } else if (ratio >= 0.8) {
       out.push({
         key: `${monthId}:limit:${a.category.toLowerCase()}:80`,
         level: "warn",
-        text: `${a.category} has used ${Math.round(ratio * 100)}% of its limit (${formatNPR(a.remaining)} left).`,
+        text: `You used ${Math.round(ratio * 100)}% of your limit for ${a.category}. ${formatNPR(a.remaining)} is left.`,
       });
     }
   }
@@ -94,7 +94,7 @@ export function insightAlerts(insights: Insights | undefined): SpendAlert[] {
   const out: SpendAlert[] = insights.anomalies.map((a) => ({
     key: `${insights.month}:anomaly:${a.category.toLowerCase()}`,
     level: "warn" as const,
-    text: `${a.category} is ${Math.round(a.pct_over)}% above your usual (${formatNPR(a.current)} vs ${formatNPR(a.average)}).`,
+    text: `You spent ${formatNPR(a.current)} on ${a.category}. Usually it is ${formatNPR(a.average)}.`,
   }));
   if (insights.pace) {
     out.push({

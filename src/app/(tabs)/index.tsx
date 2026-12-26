@@ -33,9 +33,9 @@ export default function Home() {
       <Screen>
         <PaymentsToCheck />
         <Card title="See what next month will cost" note="Everything stays on this phone. No account and no internet needed.">
-          <Txt color="mutedText">Bring your history from Cashew and you get a forecast right away. Or start with one entry; the forecast gets better as you add more.</Txt>
+          <Txt color="mutedText">Bring your history from Cashew and you get a forecast right away. Or start by adding what you spend; the forecast gets better as you add more.</Txt>
           <Button title="Import from Cashew" icon={FileUp} onPress={() => router.push("/import")} />
-          <Button title="Add an entry" icon={Plus} variant="secondary" onPress={() => router.push("/entry")} />
+          <Button title="Add spending or income" icon={Plus} variant="secondary" onPress={() => router.push("/entry")} />
         </Card>
         <PlannedCosts plans={planned} month={month} />
       </Screen>
@@ -55,13 +55,13 @@ export default function Home() {
       ) : null}
       {shown === "now" && outlook ? <ThisMonth outlook={outlook} month={month} /> : null}
       {shown === "next" ? <NextMonth pred={prediction} startsIn={month.days_left} /> : null}
-      <Alerts months={months} month={month} />
+      <Alerts months={months} month={month} forecast={!!outlook} />
       <BackupReminder />
       <Accounts accounts={month.accounts} rates={rates} />
       <CategoryForecast pred={prediction} outlook={outlook} view={shown} />
       <PlannedCosts plans={planned} month={month} />
       {recent.length ? (
-        <Card title="Latest entries" right={<Button small variant="ghost" title="See all" onPress={() => router.navigate("/transactions")} />}>
+        <Card title="Latest transactions" right={<Button small variant="ghost" title="See all" onPress={() => router.navigate("/transactions")} />}>
           {recent.map((e) => <EntryRow key={e.id} entry={e} showDate />)}
         </Card>
       ) : null}

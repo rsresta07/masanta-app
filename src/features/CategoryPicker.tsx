@@ -24,7 +24,8 @@ export function CategoryPicker({ kind, value, onPick, spendingOnly, savingsOnly 
   return (
     <View style={{ gap: 8 }}>
       <Field
-        placeholder="Find or add a category"
+        label="Category"
+        placeholder="Tap one below, or type a new one"
         value={value}
         onChangeText={(t) => onPick(t, options.find((o) => o.name.toLowerCase() === t.trim().toLowerCase())?.bucket ?? "")}
       />

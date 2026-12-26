@@ -17,7 +17,7 @@ export function PlannedCosts({ plans, month }: { plans: PlannedCost[]; month: Bu
   const [adding, setAdding] = useState(false);
   const [paying, setPaying] = useState<PlannedCost | null>(null);
   return (
-    <Card title="Planned costs" note="One-time things the forecast can't guess: a trip, tax, a wedding." right={<Button small variant="secondary" icon={Plus} title="Plan" onPress={() => setAdding(true)} />}>
+    <Card title="Planned costs" note="Big one-time costs you know are coming: a trip, tax, a wedding." right={<Button small variant="secondary" icon={Plus} title="Add" onPress={() => setAdding(true)} />}>
       {plans.map((p) => (
         <Row key={p.id}>
           <CategoryIcon name={p.category} />
@@ -25,11 +25,11 @@ export function PlannedCosts({ plans, month }: { plans: PlannedCost[]; month: Bu
             <Txt lines={1}>{p.name}</Txt>
             <Txt kind="small" color={p.overdue ? "warning" : "mutedText"}>{formatNPR(p.amount)} · {p.overdue ? `${p.month} is over, not counted` : p.month}</Txt>
           </View>
-          <Button small variant="secondary" title="Paid" onPress={() => setPaying(p)} />
+          <Button small variant="secondary" title="I paid it" onPress={() => setPaying(p)} />
           <IconButton icon={Trash2} label={`Remove ${p.name}`} onPress={() => confirm(`Remove "${p.name}"?`, "It will no longer count in the prediction.", "Remove", () => change((db) => deletePlanned(db, p.id)))} />
         </Row>
       ))}
-      <Sheet open={adding} onClose={() => setAdding(false)} title="Plan a cost"><PlanForm month={month} onDone={() => setAdding(false)} /></Sheet>
+      <Sheet open={adding} onClose={() => setAdding(false)} title="Add a planned cost"><PlanForm month={month} onDone={() => setAdding(false)} /></Sheet>
       <Sheet open={!!paying} onClose={() => setPaying(null)} title={paying?.name ?? ""}>{paying ? <PayForm plan={paying} month={month} onDone={() => setPaying(null)} /> : null}</Sheet>
     </Card>
   );
@@ -52,11 +52,11 @@ function PlanForm({ month, onDone }: { month: BudgetMonth; onDone: () => void })
     <>
       <Field label="What is it?" placeholder="Pokhara trip" value={name} onChangeText={setName} />
       <AmountField label="About how much (NPR)" value={amount} onChangeText={setAmount} />
-      <Select label="When" value={when} onChange={setWhen} options={Array.from({ length: 13 }, (_, i) => ({ value: current + i, label: monthLabel(current + i) }))} />
+      <Select label="Which month?" value={when} onChange={setWhen} options={Array.from({ length: 13 }, (_, i) => ({ value: current + i, label: monthLabel(current + i) }))} />
       <CategoryPicker kind="expense" spendingOnly value={category} onPick={(n, b) => { setCategory(n); if (b) setBucket(b); }} />
       <BucketPicker noSavings value={bucket} onChange={setBucket} />
       <Problem text={error} />
-      <Button title="Add to the plan" onPress={save} />
+      <Button title="Add planned cost" onPress={save} />
     </>
   );
 }
@@ -77,7 +77,7 @@ function PayForm({ plan, month, onDone }: { plan: PlannedCost; month: BudgetMont
       <Txt color="mutedText">Adds it to your spending. It won&apos;t be expected again.</Txt>
       <AmountField label="What it cost (NPR)" value={amount} onChangeText={setAmount} />
       <DateField label="Paid on" value={date} onChange={setDate} />
-      <Select label="Paid from" value={account} onChange={setAccount} options={[{ value: "", label: "No account" }, ...month.accounts.map((a) => ({ value: a.account, label: a.account }))]} />
+      <Select label="Which account did you pay from?" value={account} onChange={setAccount} options={[{ value: "", label: "No account" }, ...month.accounts.map((a) => ({ value: a.account, label: a.account }))]} />
       <Problem text={error} />
       <Button title="Mark as paid" onPress={save} />
     </>

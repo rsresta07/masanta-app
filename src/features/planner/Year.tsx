@@ -19,8 +19,8 @@ export function Year() {
   if (!y) return null;
   return (
     <>
-      {calendar() === "nepali" ? <Chips options={[{ value: "bs", label: "Calendar year" }, { value: "fiscal", label: "Fiscal year" }]} value={basis} onChange={(b) => { setBasis(b); setKey(null); }} /> : null}
-      <Select value={y.key} options={years.map((v) => ({ value: v.key, label: v.label }))} onChange={setKey} />
+      {calendar() === "nepali" ? <Chips wrap options={[{ value: "bs", label: "Baisakh to Chaitra" }, { value: "fiscal", label: "Shrawan to Ashadh (fiscal)" }]} value={basis} onChange={(b) => { setBasis(b); setKey(null); }} /> : null}
+      <Select label="Year" value={y.key} options={years.map((v) => ({ value: v.key, label: v.label }))} onChange={setKey} />
       <Card title={y.label}>
         <Fact label="Income" value={formatNPR(y.income)} color="primary" />
         <Fact label="Spent" value={`- ${formatNPR(y.spent)}`} color="destructive" />

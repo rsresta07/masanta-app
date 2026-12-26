@@ -25,6 +25,7 @@ API side, with every field: [Backup and export](https://github.com/rsresta07/mas
 | `goal_moves` | Every movement of the goals |
 | `cashew` | The choices made at the Cashew import |
 | `source` on a month, `external_id` on an entry | What came from Cashew |
+| `account_qrs` | [QR codes of accounts](./home-widgets.md) |
 | `hidden` in `account_prefs` | Accounts not shown on Home |
 
 `calendar` is `english` when the months are [English ones](./months.md), and missing for Nepali. The website writes it too, and restoring follows it on both sides.
@@ -38,7 +39,7 @@ The website skips the ones in the table, so they are lost when a file goes phone
 ## 3. Current Scope & Limitations
 
 - The app can't merge a backup into what is there; the website can.
-- The file is not encrypted.
+- The file is not encrypted. It holds the QR codes too.
 - Nothing is saved automatically.
 
 ---

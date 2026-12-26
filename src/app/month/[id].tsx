@@ -76,13 +76,13 @@ function MonthForm({ month: m }: { month: BudgetMonth }) {
     <Screen>
       <Stack.Screen options={{ title: m.name }} />
       <Card title="Money">
-        <AmountField label="Started with" signed value={start} onChangeText={setStart} />
-        <Button small variant="ghost" title="Use what the month before left" onPress={() => setError(change((db) => syncCarryOver(db, m.id)))} />
-        {!incomes.length ? <AmountField label="Income in total" value={income} onChangeText={setIncome} /> : null}
-        <AmountField label="Budget for spending" value={budget} onChangeText={setBudget} />
-        {suggestion > 0 ? <Button small variant="ghost" title={`Use ${formatNPR(suggestion)}, which fits your split`} onPress={() => setBudget(String(suggestion))} /> : null}
+        <AmountField label="You started the month with" signed value={start} onChangeText={setStart} />
+        <Button small variant="ghost" title="Use what was left last month" onPress={() => setError(change((db) => syncCarryOver(db, m.id)))} />
+        {!incomes.length ? <AmountField label="All income this month" value={income} onChangeText={setIncome} /> : null}
+        <AmountField label="The most you want to spend this month" value={budget} onChangeText={setBudget} />
+        {suggestion > 0 ? <Button small variant="ghost" title={`Use the suggested ${formatNPR(suggestion)}`} onPress={() => setBudget(String(suggestion))} /> : null}
       </Card>
-      <Card title="How to split it" note="Savings are a share of all the money. Needs and wants share the budget. Together 100.">
+      <Card title="Needs, wants and savings" note="How you want to divide your money, in %. The three must add up to 100. For example 50, 30 and 20.">
         <PadRow>
           <Row style={{ alignItems: "flex-end" }}>
             <View style={{ flex: 1 }}><AmountField label="Needs %" value={needs} onChangeText={setNeeds} /></View>
@@ -93,10 +93,10 @@ function MonthForm({ month: m }: { month: BudgetMonth }) {
       </Card>
       <Lines title="Income by source" hint="Salary" lines={incomes} onChange={setIncomes} />
       <Lines
-        title="Spending" note="Entries fill this in for you. Change a line only to correct it." hint="Groceries" lines={expenses} onChange={setExpenses}
+        title="Spending" note="What you add with + is counted here by itself. Change a line only to correct it." hint="Groceries" lines={expenses} onChange={setExpenses}
         extra={{ initial: "Fundamentals", options: SPENDING_BUCKETS.map((b) => ({ value: b as string, label: bucketLabel(b) })) }}
       />
-      <Lines title="Moved to savings" note="Not spending. Use a goal's name to count it toward that goal." hint="Laptop" lines={savings} onChange={setSavings} newExtra={SAVINGS_BUCKET} />
+      <Lines title="Moved to savings" note="Not spending. Give it the name of a goal to count it for that goal." hint="Laptop" lines={savings} onChange={setSavings} newExtra={SAVINGS_BUCKET} />
       <Lines title="Accounts" hint="Bank" lines={accounts} onChange={setAccounts} extra={{ initial: "NPR", options: currencyOptions(rates).map((r) => ({ value: r, label: r })) }} />
       <Problem text={error} />
       <Button title="Save" onPress={save} />
@@ -115,16 +115,23 @@ function Lines({ title, note, hint, lines, onChange, extra, newExtra = extra?.in
   newExtra?: string;
 }) {
   const set = (key: number, patch: Partial<LineDraft>) => onChange(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+  const amount = (l: LineDraft) => <AmountField signed name={`${l.name} amount`} value={l.amount} onChangeText={(v) => set(l.key, { amount: v })} />;
   return (
     <Card title={title} note={note} right={<IconButton icon={Plus} label={`Add to ${title}`} color="primary" onPress={() => onChange([...lines, draft("", "", newExtra)])} />}>
       {lines.map((l) => (
         <PadRow key={l.key}>
           <Row style={{ gap: 6 }}>
             <View style={{ flex: 5 }}><Field placeholder={hint} value={l.name} onChangeText={(name) => set(l.key, { name })} /></View>
-            <View style={{ flex: 4 }}><AmountField signed name={`${l.name} amount`} value={l.amount} onChangeText={(amount) => set(l.key, { amount })} /></View>
-            {extra ? <View style={{ flex: 4 }}><Select value={l.extra || extra.initial} options={extra.options} onChange={(v) => set(l.key, { extra: v })} /></View> : null}
+            {extra ? null : <View style={{ flex: 4 }}>{amount(l)}</View>}
             <IconButton icon={Trash2} label={`Remove ${l.name}`} onPress={() => onChange(lines.filter((x) => x.key !== l.key))} />
           </Row>
+          {/* Three fields do not fit side by side on a phone. */}
+          {extra ? (
+            <Row style={{ gap: 6, paddingRight: 50, paddingBottom: 8 }}>
+              <View style={{ flex: 1 }}>{amount(l)}</View>
+              <View style={{ flex: 1 }}><Select value={l.extra || extra.initial} options={extra.options} onChange={(v) => set(l.key, { extra: v })} /></View>
+            </Row>
+          ) : null}
         </PadRow>
       ))}
     </Card>

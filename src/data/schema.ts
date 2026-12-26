@@ -89,6 +89,8 @@ const STEPS = [
      text TEXT NOT NULL DEFAULT '', posted_at INTEGER NOT NULL, amount REAL, direction TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '',
      category TEXT NOT NULL DEFAULT '', bucket TEXT NOT NULL DEFAULT '', account TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'waiting'
    );`,
+  // The QR code people scan to pay into an account, as in lib/qr.ts. It is in the widget only when chosen.
+  `CREATE TABLE account_qrs (account TEXT PRIMARY KEY COLLATE NOCASE, dots TEXT NOT NULL, widget INTEGER NOT NULL DEFAULT 0);`,
 ];
 
 export const STARTER_CATEGORIES: [name: string, icon: string, color: string, bucket: string][] = [
@@ -125,7 +127,7 @@ export function migrate(db: Db) {
 }
 
 const MONEY_TABLES = [
-  "planned", "entries", "months", "categories", "goals", "goal_moves", "recurring", "allowances", "debts", "tags", "account_prefs", "goal_places",
+  "planned", "entries", "months", "categories", "goals", "goal_moves", "recurring", "allowances", "debts", "tags", "account_prefs", "goal_places", "account_qrs",
 ];
 
 /** Empties everything about money; settings (theme, safety copy) stay. Call inside a transaction. */

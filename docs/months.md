@@ -1,6 +1,6 @@
 # Nepali or English Months (Phone app)
 
-A budget month can be a Nepali month (Poush 2083) or an English one (December 2026). The choice is in Settings, under Months. Nepali is the default.
+A budget month can be a Nepali month (Poush 2083) or an English one (December 2026). The choice is in Settings, under Nepali or English months. Nepali is the default.
 
 ---
 

@@ -15,7 +15,7 @@ export function NetWorth() {
   const change = points.length > 1 ? last.net - points[points.length - 2].net : 0;
   return (
     <Card>
-      <Txt color="mutedText">You are worth</Txt>
+      <Txt color="mutedText">What you own, minus what you owe</Txt>
       <Txt kind="hero" amount>{formatNPR(last.net)}</Txt>
       {points.length > 1 ? <Txt color={change >= 0 ? "primary" : "warning"}>{formatNPR(Math.abs(change))} {change >= 0 ? "more" : "less"} than a month ago</Txt> : null}
       <Fact label="In accounts" value={formatNPR(last.assets)} />

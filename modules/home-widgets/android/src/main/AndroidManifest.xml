@@ -1,0 +1,39 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- exported: the home screen sends them their updates. -->
+    <receiver android:name=".AddWidget" android:exported="true" android:label="@string/masanta_widget_add">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/masanta_widget_add" />
+    </receiver>
+    <receiver android:name=".MonthWidget" android:exported="true" android:label="@string/masanta_widget_month">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/masanta_widget_month" />
+    </receiver>
+    <receiver android:name=".GoalWidget" android:exported="true" android:label="@string/masanta_widget_goal">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/masanta_widget_goal" />
+    </receiver>
+    <receiver android:name=".QrWidget" android:exported="true" android:label="@string/masanta_widget_qr">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/masanta_widget_qr" />
+    </receiver>
+    <!-- Only the home screen may ask it for the QR codes. -->
+    <service android:name=".QrCards" android:exported="false" android:permission="android.permission.BIND_REMOTEVIEWS" />
+    <!-- One QR code and nothing else. Outside the app lock, so it opens only what was chosen for the widget. -->
+    <activity
+      android:name=".QrActivity"
+      android:excludeFromRecents="true"
+      android:exported="false"
+      android:label="@string/masanta_widget_qr"
+      android:taskAffinity=""
+      android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
+  </application>
+</manifest>

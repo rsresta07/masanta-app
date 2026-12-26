@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="masanta_widget_add">Quick add</string>
+  <string name="masanta_widget_add_about">Add spending, income or money for a goal</string>
+  <string name="masanta_widget_month">This month</string>
+  <string name="masanta_widget_month_about">How much of your money is spent</string>
+  <string name="masanta_widget_goal">Goal</string>
+  <string name="masanta_widget_goal_about">How far a goal is</string>
+  <string name="masanta_widget_qr">My QR</string>
+  <string name="masanta_widget_qr_about">Your QR codes, to be paid. Swipe up or down for the next one</string>
+  <string name="masanta_spending">Spending</string>
+  <string name="masanta_income">Income</string>
+  <string name="masanta_goal">To a goal</string>
+  <string name="masanta_open">Open Masanta to see this</string>
+  <string name="masanta_new_month">A new month began. Open Masanta to see it</string>
+  <string name="masanta_no_goal">No goal yet. Tap to make one</string>
+  <string name="masanta_no_qr">No QR here yet. Tap, add one to an account, and switch on Show in the My QR widget</string>
+  <string name="masanta_next">Next QR</string>
+  <string name="masanta_previous">Previous QR</string>
+</resources>

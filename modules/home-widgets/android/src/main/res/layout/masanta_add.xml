@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/masanta_card"
+  android:clipToOutline="true"
+  android:orientation="horizontal"
+  android:padding="4dp">
+  <LinearLayout
+    android:id="@+id/spending"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="1"
+    android:background="?android:attr/selectableItemBackground"
+    android:gravity="center"
+    android:orientation="vertical">
+    <ImageView
+      android:layout_width="40dp"
+      android:layout_height="40dp"
+      android:background="@drawable/masanta_round"
+      android:importantForAccessibility="no"
+      android:padding="9dp"
+      android:src="@drawable/masanta_minus" />
+    <TextView
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="4dp"
+      android:maxLines="1"
+      android:text="@string/masanta_spending"
+      android:textColor="@color/masanta_text"
+      android:textSize="13sp" />
+  </LinearLayout>
+  <LinearLayout
+    android:id="@+id/income"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="1"
+    android:background="?android:attr/selectableItemBackground"
+    android:gravity="center"
+    android:orientation="vertical">
+    <ImageView
+      android:layout_width="40dp"
+      android:layout_height="40dp"
+      android:background="@drawable/masanta_round"
+      android:importantForAccessibility="no"
+      android:padding="9dp"
+      android:src="@drawable/masanta_plus" />
+    <TextView
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="4dp"
+      android:maxLines="1"
+      android:text="@string/masanta_income"
+      android:textColor="@color/masanta_text"
+      android:textSize="13sp" />
+  </LinearLayout>
+  <LinearLayout
+    android:id="@+id/goal"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="1"
+    android:background="?android:attr/selectableItemBackground"
+    android:gravity="center"
+    android:orientation="vertical">
+    <ImageView
+      android:layout_width="40dp"
+      android:layout_height="40dp"
+      android:background="@drawable/masanta_round"
+      android:importantForAccessibility="no"
+      android:padding="9dp"
+      android:src="@drawable/masanta_target" />
+    <TextView
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="4dp"
+      android:maxLines="1"
+      android:text="@string/masanta_goal"
+      android:textColor="@color/masanta_text"
+      android:textSize="13sp" />
+  </LinearLayout>
+</LinearLayout>

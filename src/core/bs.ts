@@ -1,5 +1,5 @@
 /**
- * The Nepali (Bikram Sambat) calendar. Port of `bs/` in budget-predictor-api.
+ * The Nepali (Bikram Sambat) calendar. Port of `bs/` in masanta-api.
  *
  * Two simple ideas keep it small:
  *  - a DAY is a whole number (days since 1 Jan 1970), so adding a day is just +1;

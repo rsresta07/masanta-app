@@ -1,6 +1,6 @@
 /** Savings goals: how far, how fast, and moving money in or out. */
 import { useRouter } from "expo-router";
-import { ArrowRightLeft, History, Pencil, Plus } from "lucide-react-native";
+import { ArrowRightLeft, History, Pencil, Plus } from "@/components/icons";
 import { useState } from "react";
 import { View } from "react-native";
 import { DateField } from "@/components/DateField";

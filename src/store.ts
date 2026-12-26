@@ -9,7 +9,8 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { Appearance } from "react-native";
 import { UserError, type Db } from "./data/db";
-import { updateFromExports } from "./cashewFolder";
+import { mayReadDownloads, updateFromExports } from "./cashewFolder";
+import { localISO } from "./core/bs";
 import { ensureMonths } from "./data/months";
 import { getDb } from "./data/phoneDb";
 import { addDue } from "./data/repeats";
@@ -51,10 +52,11 @@ export function errorText(e: unknown): string {
   return "Something went wrong. Nothing was changed.";
 }
 
-/** Runs a change, then updates every screen. Returns the problem in words, or "" when it worked. */
+/** Runs a change, all of it or nothing, then updates every screen. Returns the problem in words, or "" when it worked. */
 export function change(work: (db: Db, now: Date) => void): string {
   try {
-    work(getDb(), new Date());
+    const db = getDb();
+    db.tx(() => work(db, new Date()));
   } catch (e) {
     return errorText(e);
   }
@@ -62,12 +64,25 @@ export function change(work: (db: Db, now: Date) => void): string {
   return "";
 }
 
-/** The app came to the front: a new day, or even a new month, may have started, or Cashew saved a new export. */
+/** Differs when a screen could show something else: another day, any write, or files that may be read now. */
+const state = () => [localISO(new Date()), getDb().get<{ n: number }>("SELECT total_changes() AS n")?.n, mayReadDownloads()].join();
+let shown = "";
+
+/**
+ * The app came to the front: a new day, or even a new month, may have started, or Cashew saved a new export.
+ * It runs at every start, so nothing here may throw: the app would close each time it is opened.
+ */
 export function wakeUp() {
-  ensureMonths(getDb(), new Date());
-  addDue(getDb(), new Date());
-  refresh();
-  void updateFromExports().then((changed) => changed && refresh());
+  try {
+    ensureMonths(getDb(), new Date());
+    addDue(getDb(), new Date());
+  } catch (e) {
+    console.error(e);
+  }
+  const now = state();
+  if (now !== shown) refresh(); // otherwise every screen would be worked out again for nothing
+  shown = now;
+  updateFromExports().then((changed) => changed && refresh(), console.error);
 }
 
 // ---- preferences ----
@@ -91,4 +106,5 @@ export function loadPreferences() {
   const db = getDb();
   setAmountsHidden(getSetting(db, "hide-amounts") === "1");
   applyTheme(getSetting(db, "theme"));
+  shown = state();
 }

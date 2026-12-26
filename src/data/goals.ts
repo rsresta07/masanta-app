@@ -12,33 +12,46 @@ import { insertEntry } from "./entries";
  * A name without a goal is fine: nothing happens.
  */
 export function moveGoal(db: Db, name: string, monthStart: string, delta: number, kind: string, account = "") {
+  shiftGoal(db, name, monthStart, delta, kind, account, 0);
+  settleGoal(db, name, account);
+}
+
+/**
+ * `moveGoal` for entries. The goal may pass below zero on the way: changing an entry takes the old version out
+ * before the new one goes in, and stopping at zero there would lose what the goal already paid for.
+ * Always call `settleGoal` afterwards, in the same transaction.
+ */
+export function shiftGoal(db: Db, name: string, monthStart: string, delta: number, kind: string, account = "", lowest = -Infinity) {
   const g = db.get<{ name: string; collected_total: number }>(`SELECT name, collected_total FROM goals WHERE name = ?`, clean(name));
   if (!g) return;
-  const applied = round2(Math.max(0, g.collected_total + delta) - g.collected_total);
+  const applied = round2(Math.max(lowest, g.collected_total + delta) - g.collected_total);
   if (applied === 0) return;
   db.run(`UPDATE goals SET collected_total = ? WHERE name = ?`, round2(g.collected_total + applied), g.name);
   db.run(`INSERT INTO goal_moves (name, month_start, delta, kind) VALUES (?, ?, ?, ?)`, g.name, monthStart, applied, kind);
-  movePlace(db, g.name, applied, clean(account));
+  const where = clean(account);
+  if (!where) return;
+  if (applied > 0) db.run(`INSERT INTO goal_places (goal, account, amount) VALUES (?, ?, ?) ON CONFLICT (goal, account) DO UPDATE SET amount = ROUND(amount + excluded.amount, 2)`, g.name, where, applied);
+  else db.run(`UPDATE goal_places SET amount = MAX(0, ROUND(amount + ?, 2)) WHERE goal = ? AND account = ?`, applied, g.name, where);
 }
 
-/** Money in a goal stays in the account it came from. Out of a goal it leaves the named account first, then the fullest. */
-function movePlace(db: Db, goal: string, delta: number, account: string) {
-  if (delta > 0) {
-    if (account) db.run(`INSERT INTO goal_places (goal, account, amount) VALUES (?, ?, ?) ON CONFLICT (goal, account) DO UPDATE SET amount = ROUND(amount + excluded.amount, 2)`, goal, account, delta);
-    return;
-  }
-  // What no account is known for goes first, unless the account was named.
-  const all = placesOf(db, goal);
-  const collected = db.get<{ v: number }>(`SELECT collected_total AS v FROM goals WHERE name = ?`, goal)?.v ?? 0;
-  const named = all.filter((p) => p.account.toLowerCase() === account.toLowerCase());
-  let need = named.length ? -delta : Math.max(0, sum(all.map((p) => p.amount)) - collected);
-  for (const p of [...named, ...all.filter((x) => !named.includes(x))]) {
+/**
+ * Finishes one or more `shiftGoal` calls: refuses a goal that ends below zero, and keeps `goal_places` from
+ * adding up to more than the goal holds. What has to go leaves the named account first, then the fullest.
+ */
+export function settleGoal(db: Db, name: string, account = "") {
+  const g = db.get<{ name: string; v: number }>(`SELECT name, collected_total AS v FROM goals WHERE name = ?`, clean(name));
+  if (!g) return;
+  if (g.v < -0.004) throw new UserError(`There is not enough money in ${g.name}: ${formatMoney(-g.v)} is missing. Some of it may already be used.`);
+  const all = placesOf(db, g.name);
+  const first = clean(account).toLowerCase();
+  let need = round2(sum(all.map((p) => p.amount)) - g.v);
+  for (const p of [...all.filter((x) => x.account.toLowerCase() === first), ...all.filter((x) => x.account.toLowerCase() !== first)]) {
     const take = Math.min(need, p.amount);
     if (take <= 0) continue;
-    db.run(`UPDATE goal_places SET amount = ROUND(amount - ?, 2) WHERE goal = ? AND account = ?`, take, goal, p.account);
+    db.run(`UPDATE goal_places SET amount = ROUND(amount - ?, 2) WHERE goal = ? AND account = ?`, take, g.name, p.account);
     need = round2(need - take);
   }
-  db.run(`DELETE FROM goal_places WHERE amount < 0.005`);
+  db.run(`DELETE FROM goal_places WHERE goal = ? AND amount < 0.005`, g.name);
 }
 const placesOf = (db: Db, goal: string) => db.all<{ account: string; amount: number }>(`SELECT account, amount FROM goal_places WHERE goal = ? ORDER BY amount DESC`, goal);
 /** The accounts money was put in from, and what was earned straight into the goal; "" is not known. */
@@ -79,7 +92,7 @@ export function saveGoal(db: Db, g: GoalInput, now: Date) {
     );
     const delta = round2(g.collected_total - before);
     if (delta) db.run(`INSERT INTO goal_moves (name, month_start, delta, kind) VALUES (?, ?, ?, 'manual')`, name, toISO(monthRange(monthOfDay(localDay(now)))[0]), delta);
-    if (delta < 0) movePlace(db, name, delta, "");
+    if (delta < 0) settleGoal(db, name);
   });
 }
 

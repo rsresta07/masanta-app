@@ -1,9 +1,11 @@
 /** Files in and out of the app: the phone's own file picker and share menu. */
-import * as DocumentPicker from "expo-document-picker";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
-import { UserError } from "./data/db";
+import { localISO } from "./core/bs";
+import { exportBackup } from "./data/backup";
+import { UserError, type Db } from "./data/db";
+import { setSetting } from "./data/schema";
 
 const MAX_BYTES = 50 * 1024 * 1024;
 
@@ -23,9 +25,14 @@ export async function pickFile(): Promise<Uint8Array | null> {
 
 /** The browser preview has no phone file system. */
 async function pickInBrowser() {
-  const res = await DocumentPicker.getDocumentAsync({ type: "*/*" });
-  if (res.canceled) return null;
-  const file = res.assets[0].file!;
+  const input = document.createElement("input");
+  input.type = "file";
+  const file = await new Promise<Blob | null>((done) => {
+    input.onchange = () => done(input.files?.[0] ?? null);
+    input.oncancel = () => done(null);
+    input.click();
+  });
+  if (!file) return null;
   if (file.size > MAX_BYTES) throw tooBig();
   return new Uint8Array(await file.arrayBuffer());
 }
@@ -38,4 +45,11 @@ export async function shareText(name: string, text: string, mimeType: string) {
   file.create();
   await file.write(text);
   await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: name });
+}
+
+/** Everything in one file, to keep somewhere other than this phone. */
+export async function saveBackup(db: Db) {
+  const today = localISO(new Date());
+  await shareText(`masanta-backup-${today}.json`, JSON.stringify(exportBackup(db, new Date())), "application/json");
+  setSetting(db, "last-backup", today);
 }

@@ -1,6 +1,6 @@
 /**
  * Reads a Cashew backup (Cashew: Settings, Export: a plain SQLite file) and rebuilds Nepali months from
- * it. Port of `cashew/` in budget-predictor-api. Nothing here writes anywhere.
+ * it. Port of `cashew/` in masanta-api. Nothing here writes anywhere.
  */
 import { UserError, type Db } from "../data/db";
 import { localDay, monthOfDay, monthRange, toISO } from "./bs";

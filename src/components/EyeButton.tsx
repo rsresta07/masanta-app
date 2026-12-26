@@ -1,4 +1,4 @@
-import { Eye, EyeOff } from "lucide-react-native";
+import { Eye, EyeOff } from "./icons";
 import { IconButton } from "./ui";
 import { setHidden, useSetting } from "@/store";
 

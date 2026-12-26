@@ -2,7 +2,7 @@
 import { usePathname, useRouter, type Href } from "expo-router";
 import {
   ChartColumn, ChartPie, Compass, FileUp, History, House, HandCoins, Landmark, Menu, Plus, Receipt, Repeat, Settings, Tags, Target, type LucideIcon,
-} from "lucide-react-native";
+} from "./icons";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

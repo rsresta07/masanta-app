@@ -1,4 +1,6 @@
-# Budget Predictor for phones
+# Masanta for phones
+
+*Masanta* (मसान्त) means the end of the month.
 
 Shows what this month and next month will likely cost, on Nepali months. Works offline, with no login. All data stays on the phone.
 
@@ -40,6 +42,7 @@ Save a backup now and then (More, Settings). Removing the app or Expo Go removes
 | `npm run typecheck` | Finds type mistakes |
 | `npm run lint` | Finds common code mistakes |
 | `npm run apk` | Builds the app to install on an Android phone |
+| `npm run signing-key` | Once, ever: makes the private key for APKs you share |
 | `npm run web` | Preview in a browser, for layout only |
 
 ## Install it as a real app (Android)
@@ -50,13 +53,22 @@ The installed app opens without the computer and can bring in new Cashew exports
 npm run apk
 ```
 
-This makes `dist/budget-predictor.apk`. The first time takes a while; later ones are quicker. It needs a JDK 17 and the Android SDK, by default in `~/Android/jdk-17` and `~/Android/Sdk`.
+This makes `dist/masanta.apk`. The first time takes a while; later ones are quicker. It needs a JDK 17 and the Android SDK, by default in `~/Android/jdk-17` and `~/Android/Sdk`.
 
 1. Send the file to your phone (cable, Drive, or a chat with yourself) and open it there.
 2. Android asks whether that app may install other apps. Allow it.
 3. The installed app has its own data, separate from Expo Go. Save a backup in Expo Go first and restore it in the new app, or import from Cashew again.
 
-Installing a newer APK over it keeps your data. **Removing the app deletes it.** Each APK is signed with Expo's shared test key, which is fine for your own phone but not for the Play Store.
+Installing a newer APK over it keeps your data. **Removing the app deletes it.**
+
+## Share it with others
+
+1. **Once, ever:** `npm run signing-key`. It makes your private key in `~/.budget-predictor-signing`. Copy that folder to a safe place and never share it. Phones only accept updates signed with the same key, so if it is lost, everyone has to remove the app and its data to get a newer one.
+2. For every version you share, raise `version` and `versionCode` in `app.json`.
+3. `npm run apk`. It uses your key by itself.
+4. On GitHub: Releases, Draft a new release, a tag such as `v1.1.0`, and attach `dist/masanta.apk`. Share the link of the release.
+
+The app was called Budget Predictor before. Phones see Masanta as a new app: save a backup in the old one, install Masanta, restore the backup, and only then remove the old one.
 
 An iPhone needs a paid Apple Developer account and can't read another app's exports.
 

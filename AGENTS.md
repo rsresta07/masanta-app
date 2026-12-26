@@ -1,4 +1,4 @@
-# AGENTS.md: budget-predictor-mobile
+# AGENTS.md: masanta-app
 
 Binding rules for every agent working in this folder. The phone app: Expo SDK 58, React Native, TypeScript, Expo Router, SQLite. It works offline, has no login and talks to no server of ours.
 
@@ -16,7 +16,7 @@ Binding rules for every agent working in this folder. The phone app: Expo SDK 58
 | `src/core/` | Calendar, forecast, Cashew reader. Plain calculations | `core`, `lib`, `data/db` types |
 | `src/data/` | Everything that reads or writes SQLite | `core`, `lib`, `data` |
 | `src/lib/` | Formatting and small calculations, shared with the web app | `core/types`, `lib` |
-| `src/files.ts`, `src/cashewFolder.ts` | Files in and out: the picker, sharing, and finding Cashew's exports in Downloads | `data`, `core`, `modules` |
+| `src/files.ts`, `src/cashewFolder.ts` | Files in and out: the picker, sharing, saving a backup, and finding Cashew's exports in Downloads | `data`, `core`, `modules` |
 | `modules/` | Our own native code (Kotlin), one folder per module | nothing of ours |
 | `src/store.ts` | `useData` to read, `change` to write | `data`, `lib` |
 | `src/components/` | Building blocks with no knowledge of a screen | `store`, `lib`, `core`, `theme` |
@@ -31,6 +31,8 @@ Binding rules for every agent working in this folder. The phone app: Expo SDK 58
 ## 3. Data
 
 - **M-7** An entry changes its month, its account and its goal together. Only `data/entries.ts`, `data/goals.ts` and `data/planned.ts` do that, inside `db.tx`. Deleting must exactly undo adding.
+- **M-36** Entries move goals with `shiftGoal`, which may pass below zero, and call `settleGoal` once at the end. Never stop a goal at zero halfway: that invented money when an entry was edited after its goal had paid for something. A change of only the title or note moves nothing (`sameMoney`), so it works when the goal or account is gone.
+- **M-37** Nothing that runs at start (`wakeUp`, `addDue`, `ensureMonths`) may throw: the app would close each time it is opened. A problem is kept in a setting and shown on Home (`features/home/Reminders.tsx`). `change` is one transaction; `db.tx` may be nested.
 - **M-25** Money moved to savings or a goal is never spending. Keep it out of every list, chart, limit and filter of spending; its target and progress live on Goals. It still leaves the account, so "Left" subtracts it as its own line; below 0 it reads "Taken from savings". A goal may have no target: show only what it holds.
 - **M-30** Goal money sits on top of an account's `amount`; show an account with `heldIn` (`lib/currency.ts`). `goal_places` says which account holds it and only `data/goals.ts` changes it. Where it came from (`sourcesOf`) is read from the entries, never stored or guessed.
 - **M-31** Loans are entries of kind `lent` or `borrowed` with the person as the name, negative when given back. Never spending or income. What is open is on `app/loans.tsx`.
@@ -44,10 +46,11 @@ Binding rules for every agent working in this folder. The phone app: Expo SDK 58
 - **M-11** Replacing or erasing data keeps a safety copy first (`keepSafetyCopy`) and asks first (`confirm`).
 - **M-12** Dates are `YYYY-MM-DD` text in the phone's own time zone (`localISO`). Never `toISOString().slice(0, 10)` on a real date: in Nepal it gives yesterday until 05:45.
 - **M-13** NEVER commit a real Cashew file, backup or real amounts. Test data is made up in `tests/cashewFile.ts`.
+- **M-38** Import icons from `components/icons.ts`, never from `lucide-react-native`: that loads every icon at each start. Before adding a package, look at what it adds to the bundle and the APK, and remove packages nothing uses. Expo Router brings gesture-handler, reanimated and worklets along; `expo.autolinking.exclude` in `package.json` keeps their native code out. Take one off that list before using it.
 
 ## 4. Same answers as the web
 
-- **M-14** `src/core/` and parts of `src/data/` are a port of `budget-predictor-api`. Same data must give the same forecast. Change the Go side first, then the port, then compare.
+- **M-14** `src/core/` and parts of `src/data/` are a port of `masanta-api`. Same data must give the same forecast. Change the Go side first, then the port, then compare.
 
 | Here | There |
 |---|---|
@@ -56,7 +59,7 @@ Binding rules for every agent working in this folder. The phone app: Expo SDK 58
 | `core/cashew.ts` | `cashew/` |
 | `data/accounts.ts` | `cmd/accounts.go` |
 | `data/entries.ts`, `cashewImport.ts`, `backup.ts` | `cmd/entries.go`, `cashew_import.go`, `export.go` and `restore.go` |
-| `lib/*` | `budget-predictor-next/src/lib/*` |
+| `lib/*` | `masanta-ui/src/lib/*` |
 
 - **M-15** The backup file is a contract with the web app. Adding a field is fine; renaming or removing one needs root rule X-2.
 - **M-29** Automatic Cashew updates exist only here; the web app has no access to the phone's files. `source` on months and `external_id` on entries in a backup are written and read only by this app.
@@ -74,11 +77,15 @@ npm run phone             # the same on one worker at low priority, for a weak c
 npm run typecheck && npm run lint && npm test
 npx expo-doctor
 npx expo export --platform android --output-dir /tmp/budget-bundle   # proves it bundles
-npm run apk               # builds dist/budget-predictor.apk, the app to install
+npm run apk               # builds dist/masanta.apk, the app to install
+npm run signing-key       # once, ever: the private key that shared APKs are signed with
 ```
 
 - **M-17** Install packages with `npx expo install <package>`, never plain `npm install <package>`: it picks the version that fits the SDK.
 - **M-18** Never edit `ios/` or `android/`. `npm run apk` makes `android/` from `app.json` and the packages, and git ignores it. Native settings live in `app.json`, native code in `modules/`. After changing either, build and install the app again.
+- **M-39** The signing key is in `~/.budget-predictor-signing`, outside every repo. Never print, copy into a repo, replace or delete it: without it nobody who has the app can update it. For each APK that is shared, raise `version` and `android.versionCode` in `app.json`. Publish only when the owner asks.
+- **M-40** The app icon is drawn in `assets/icon.svg`; the PNGs in `assets/images/` are made from it. Change both, and the web app too (`DESIGN.md` section 2).
+- **M-41** Never change `android.package` (`com.masanta.app`) once the app is shared: phones would see another app, and the data would stay behind in the old one. The same goes for the database name `budget.db`.
 - **M-19** Done means typecheck, lint, tests and the bundle pass, and changed screens were looked at in light and dark at 390px wide. The browser preview (`npm run web`) is fine for layout, but the share menu, confirm dialogs, keyboard and vibration only exist on a phone: say when those were not tried.
 - **M-20** After changing `metro.config.js` or adding a `*.web.tsx` file, restart with `npx expo start --clear`.
 - **M-21** In the browser preview, move by tapping. A hard reload may fail because the old page still holds the database file.

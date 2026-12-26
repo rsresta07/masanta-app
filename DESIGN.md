@@ -1,6 +1,6 @@
-# DESIGN.md: budget-predictor-mobile
+# DESIGN.md: masanta-app
 
-How the phone app looks, reads and behaves. It is the same product as the web app, so names, colors and wording match `budget-predictor-next/DESIGN.md`. This file covers what is different on a phone.
+How the phone app looks, reads and behaves. It is the same product as the web app, so names, colors and wording match `masanta-ui/DESIGN.md`. This file covers what is different on a phone.
 
 ## 1. Principles
 
@@ -9,7 +9,11 @@ How the phone app looks, reads and behaves. It is the same product as the web ap
 3. **One thumb.** Main actions sit in the lower half. Nothing needs a hover, a long press or a hidden swipe.
 4. **Plain words.** Written for someone who has never used a budget app.
 
-## 2. Colors
+## 2. Name, logo and colors
+
+The app is **Masanta** (मसान्त), "the end of the month". The label under the icon is just "Masanta"; a store page says "Masanta: Budget Predictor".
+
+The logo is an M whose last stroke stops at a marigold: the last day of the month, and the full stop. Background `#14532f`, M `#f4faf5`, marigold in rings of `#ee8420` and `#f7b538`. It is drawn in `assets/icon.svg`, the same file as `public/icons/logo.svg` in `masanta-ui`; every picture in `assets/images/` is made from it. On Android the mark stays inside the middle of the picture, because phones cut icons into circles. The browser tab icon (`favicon.png`) is the marigold alone, without background. The two marigold colors are for the logo only, never for a button, a state or a chart.
 
 All colors live in `src/theme.ts`. Get them with `useColors()`; never write a hex value in a screen.
 

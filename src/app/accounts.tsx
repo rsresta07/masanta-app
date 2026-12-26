@@ -1,5 +1,5 @@
 /** Every account: which ones are money to spend, and adding, correcting or removing one. */
-import { Pencil, Plus } from "lucide-react-native";
+import { Pencil, Plus } from "@/components/icons";
 import { useState } from "react";
 import { View } from "react-native";
 import { AmountField } from "@/components/AmountField";

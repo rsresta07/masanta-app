@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { ArrowRightLeft } from "lucide-react-native";
+import { ArrowRightLeft } from "@/components/icons";
 import { Pressable, View } from "react-native";
 import { CategoryIcon, Txt } from "@/components/ui";
 import type { Entry } from "@/core/types";

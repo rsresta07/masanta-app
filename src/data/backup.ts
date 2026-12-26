@@ -2,15 +2,16 @@
  * The JSON backup. Same format as the web app's export, so a file made there opens here and the other way
  * round. Port of `cmd/export.go` and `cmd/restore.go`.
  */
-import { isDate, localISO } from "../core/bs";
+import { isDate, localDay, localISO, toDay } from "../core/bs";
 import { clean, round2 } from "../core/num";
 import type { AccountBalance, BudgetMonth, CategoryExpense, Debt, EntryKind, Frequency, IncomeItem } from "../core/types";
 import { normaliseCurrency } from "../lib/currency";
 import { accountPrefs, setAccountHidden, setAccountSavings } from "./accounts";
+import { cashewMemory, restoreCashewMemory, type CashewMemory } from "./cashewMemory";
 import { UserError, type Db } from "./db";
 import { loadMonths, validBucket } from "./months";
 import { checkRule, loadRules } from "./recurring";
-import { clearAll } from "./schema";
+import { clearAll, getSetting } from "./schema";
 
 type MonthDoc = Pick<BudgetMonth, "name" | "start_date" | "end_date" | "starting_balance" | "total_net_income" | "budget" | "goal_fundamentals_pct" | "goal_fun_pct" | "goal_future_pct" | "incomes" | "expenses" | "accounts"> & {
   /** 'cashew' while Cashew keeps it up to date. Only written by this app, like `external_id`; the web app ignores both. */
@@ -31,9 +32,11 @@ export interface BackupDoc {
   categories: { name: string; icon: string; color: string; bucket: string }[];
   savings: { name: string; type: string; target_amount: number; collected_total: number; remarks: string; target_date?: string }[];
   recurring: { kind: "expense" | "income"; name: string; bucket: string; amount: number; frequency: Frequency; due_day: number; due_month: number; category?: string; account?: string; note?: string; last_day?: string }[];
-  allowances: { category: string; amount: number; rollover: boolean }[];
+  /** `created_on` is when the limit began: unspent money carries over from that month on. */
+  allowances: { category: string; amount: number; rollover: boolean; created_on?: string }[];
   tags: { tag: string; amount: number; category: string; note: string; date: string }[];
-  debts: Omit<Debt, "id">[];
+  /** `history` is what was owed in earlier months, which net worth is drawn from. */
+  debts: (Omit<Debt, "id"> & { history?: { month_start: string; balance: number }[] })[];
   planned: { name: string; category: string; bucket: string; amount: number; month_start: string; paid_by?: string }[];
   /** Which accounts are savings; missing in older backups. */
   account_prefs?: { account: string; savings: boolean; hidden?: boolean }[];
@@ -42,6 +45,8 @@ export interface BackupDoc {
   loans?: EntryDoc[];
   /** Only written by this app; the web app rebuilds without it. */
   goal_moves?: { name: string; month_start: string; delta: number; kind: string }[];
+  /** What was chosen at the Cashew import, so the next one needs no answers again. Only for this app. */
+  cashew?: CashewMemory | null;
 }
 
 export function exportBackup(db: Db, now: Date): BackupDoc {
@@ -65,15 +70,28 @@ export function exportBackup(db: Db, now: Date): BackupDoc {
     categories: db.all(`SELECT name, icon, color, bucket FROM categories ORDER BY name`),
     savings: db.all(`SELECT name, type, target_amount, collected_total, remarks, target_date FROM goals ORDER BY name`),
     recurring: loadRules(db).map(({ id: _id, ...r }) => r),
-    allowances: db.all<{ category: string; amount: number; rollover: number }>(`SELECT category, amount, rollover FROM allowances ORDER BY category`).map((a) => ({ ...a, rollover: !!a.rollover })),
+    allowances: db.all<{ category: string; amount: number; rollover: number; created_on: string }>(`SELECT category, amount, rollover, created_on FROM allowances ORDER BY category`).map((a) => ({ ...a, rollover: !!a.rollover })),
     tags: db.all(`SELECT tag, amount, category, note, date FROM tags ORDER BY date, id`),
-    debts: db.all(`SELECT name, balance, apr, min_payment FROM debts ORDER BY name`),
+    debts: db.all<Debt>(`SELECT id, name, balance, apr, min_payment FROM debts ORDER BY name`).map(({ id, ...d }) => ({
+      ...d, history: db.all<{ month_start: string; balance: number }>(`SELECT month_start, balance FROM debt_balances WHERE debt_id = ? ORDER BY month_start`, id),
+    })),
     planned: db.all<{ name: string; category: string; bucket: string; amount: number; month_start: string; entry_id: number | null }>(`SELECT name, category, bucket, amount, month_start, entry_id FROM planned ORDER BY month_start, id`)
       .map(({ entry_id, ...p }) => (entry_id === null ? p : { ...p, paid_by: String(entry_id) })),
     account_prefs: accountPrefs(db),
     goal_places: db.all(`SELECT goal, account, amount FROM goal_places ORDER BY goal, account`),
     goal_moves: db.all(`SELECT name, month_start, delta, kind FROM goal_moves ORDER BY month_start, id`),
+    cashew: cashewMemory(db),
   };
+}
+
+const REMIND_AFTER = 30; // days
+const WORTH_KEEPING = 20; // entries
+
+/** Whether to remind the person to save a backup. Not while Cashew has the same data anyway. */
+export function backupDue(db: Db, now: Date): boolean {
+  const last = [getSetting(db, "last-backup"), getSetting(db, "backup-later")].sort()[1];
+  if (last && localDay(now) - toDay(last) < REMIND_AFTER) return false;
+  return getSetting(db, "cashew-auto") !== "1" && db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM entries`)!.n >= WORTH_KEEPING;
 }
 
 /** Reads a backup file's text, or says it is not one. */
@@ -84,11 +102,11 @@ export function parseBackup(text: string): BackupDoc {
   } catch {
     // handled below
   }
-  if (!doc || typeof doc !== "object" || (!Array.isArray(doc.months) && !Array.isArray(doc.transactions))) throw new UserError("This is not a backup from Budget Predictor.");
+  if (!doc || typeof doc !== "object" || (!Array.isArray(doc.months) && !Array.isArray(doc.transactions))) throw new UserError("This is not a backup from Masanta.");
   const list = <T>(v: T[] | null | undefined): T[] => (Array.isArray(v) ? v : []);
   return {
     exported_at: String(doc.exported_at ?? ""), months: list(doc.months), transactions: list(doc.transactions), categories: list(doc.categories), savings: list(doc.savings),
-    recurring: list(doc.recurring), allowances: list(doc.allowances), tags: list(doc.tags), debts: list(doc.debts), planned: list(doc.planned), loans: list(doc.loans), goal_places: list(doc.goal_places), goal_moves: list(doc.goal_moves), account_prefs: list(doc.account_prefs),
+    recurring: list(doc.recurring), allowances: list(doc.allowances), tags: list(doc.tags), debts: list(doc.debts), planned: list(doc.planned), loans: list(doc.loans), goal_places: list(doc.goal_places), goal_moves: list(doc.goal_moves), account_prefs: list(doc.account_prefs), cashew: doc.cashew ?? null,
   };
 }
 
@@ -139,13 +157,18 @@ export function restoreBackup(db: Db, doc: BackupDoc, now: Date) {
         skipped++;
       }
     }
-    for (const a of doc.allowances) if (clean(a.category)) db.run(`INSERT OR IGNORE INTO allowances (category, amount, rollover, created_on) VALUES (?, ?, ?, ?)`, clean(a.category), num(a.amount), a.rollover ? 1 : 0, localISO(now));
+    for (const a of doc.allowances) if (clean(a.category)) db.run(`INSERT OR IGNORE INTO allowances (category, amount, rollover, created_on) VALUES (?, ?, ?, ?)`, clean(a.category), num(a.amount), a.rollover ? 1 : 0, isDate(a.created_on ?? "") ? a.created_on! : localISO(now));
     for (const t of doc.tags) if (t.tag && isDate(t.date)) db.run(`INSERT INTO tags (tag, amount, category, note, date) VALUES (?, ?, ?, ?, ?)`, t.tag, num(t.amount), t.category ?? "", t.note ?? "", t.date);
     for (const d of doc.debts) {
       if (!clean(d.name)) continue;
       const { id, changes } = db.run(`INSERT OR IGNORE INTO debts (name, balance, apr, min_payment) VALUES (?, ?, ?, ?)`, clean(d.name), num(d.balance), num(d.apr), num(d.min_payment));
-      if (changes) db.run(`INSERT INTO debt_balances (debt_id, month_start, balance) SELECT ?, COALESCE(MAX(start_date), ?), ? FROM months`, id, localISO(now), num(d.balance));
+      if (!changes) continue;
+      const history = (Array.isArray(d.history) ? d.history : []).filter((b) => isDate(b.month_start));
+      for (const b of history) db.run(`INSERT OR IGNORE INTO debt_balances (debt_id, month_start, balance) VALUES (?, ?, ?)`, id, b.month_start, num(b.balance));
+      // Older backups know only what is owed now.
+      if (!history.length) db.run(`INSERT INTO debt_balances (debt_id, month_start, balance) SELECT ?, COALESCE(MAX(start_date), ?), ? FROM months`, id, localISO(now), num(d.balance));
     }
+    if (doc.cashew) restoreCashewMemory(db, doc.cashew);
     const newId = new Map<string, number>();
     const seen = new Set<string>();
     for (const e of [...doc.transactions, ...(doc.loans ?? [])]) {

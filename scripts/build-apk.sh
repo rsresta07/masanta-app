@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the app you install on an Android phone: dist/budget-predictor.apk
+# Builds the app you install on an Android phone: dist/masanta.apk
 # Needs a JDK 17 and the Android SDK; set JAVA_HOME and ANDROID_HOME when yours are elsewhere.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -21,5 +21,16 @@ if command -v taskset >/dev/null; then limit+=(taskset -c "0-$((cores - 1))"); f
 # Only the kind of processor phones have; "ARCH=x86_64" is for an emulator.
 (cd android && "${limit[@]}" ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures="${ARCH:-arm64-v8a}")
 mkdir -p dist
-cp android/app/build/outputs/apk/release/app-release.apk dist/budget-predictor.apk
-echo "Ready: $PWD/dist/budget-predictor.apk"
+built=android/app/build/outputs/apk/release/app-release.apk
+apk=dist/masanta.apk
+keys="${SIGNING_DIR:-$HOME/.budget-predictor-signing}"
+if [ -e "$keys/release.jks" ]; then
+  tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+  "$tools/apksigner" sign --ks "$keys/release.jks" --ks-pass "file:$keys/password.txt" --out "$apk" "$built"
+  rm -f "$apk.idsig"
+  echo "Signed with your own key."
+else
+  cp "$built" "$apk"
+  echo "Signed with the public test key: only for your own phone. Before sharing it, run: npm run signing-key"
+fi
+echo "Ready: $PWD/dist/masanta.apk"

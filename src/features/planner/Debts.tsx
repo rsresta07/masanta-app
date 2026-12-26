@@ -1,4 +1,4 @@
-import { Pencil, Plus } from "lucide-react-native";
+import { Pencil, Plus } from "@/components/icons";
 import { useState } from "react";
 import { View } from "react-native";
 import { AmountField } from "@/components/AmountField";

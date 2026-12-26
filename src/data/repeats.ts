@@ -7,6 +7,7 @@ import { UserError, type Db } from "./db";
 import { checkEntry, insertEntry } from "./entries";
 import { getRates } from "./rates";
 import { checkRule, dueDays, loadRules } from "./recurring";
+import { getSetting, setSetting } from "./schema";
 
 /** Saves an entry and repeats it from its own date on, by the Nepali calendar. */
 export function addRepeating(db: Db, input: EntryInput, frequency: Frequency, rates: Rates) {
@@ -31,22 +32,33 @@ export function addRepeating(db: Db, input: EntryInput, frequency: Frequency, ra
   });
 }
 
-/** Adds what came due since the app was last open. Call after `ensureMonths`. */
+/**
+ * Adds what came due since the app was last open. Call after `ensureMonths`. It never throws, because it runs at
+ * every start: an entry that can't be added now (no exchange rate) waits for the next time, and `due-problem`
+ * says why.
+ */
 export function addDue(db: Db, now: Date) {
   const today = localDay(now);
   const cashew = isAutoOn(db); // then Cashew says what was paid, and adding it here too would count it twice
+  let problem = "";
   for (const r of loadRules(db)) {
     if (!r.last_day || toDay(r.last_day) >= today) continue;
-    db.tx(() => {
-      for (const d of cashew ? [] : dueDays(r, toDay(r.last_day!) + 1, today)) {
-        const e: EntryInput = { kind: r.kind, category: r.category || r.name, name: r.name, amount: r.amount, date: toISO(d), account: r.account ?? "", to_account: "", bucket: r.bucket, note: r.note ?? "" };
-        const month = db.get<{ id: number }>(`SELECT id FROM months WHERE ? BETWEEN start_date AND end_date`, e.date);
-        if (!month) continue;
-        // The account may have been removed since.
-        const known = db.get(`SELECT 1 FROM month_accounts WHERE month_id = ? AND account = ?`, month.id, e.account);
-        insertEntry(db, known ? e : { ...e, account: "" }, getRates(db));
-      }
-      db.run(`UPDATE recurring SET last_day = ? WHERE id = ?`, localISO(now), r.id);
-    });
+    try {
+      db.tx(() => {
+        for (const d of cashew ? [] : dueDays(r, toDay(r.last_day!) + 1, today)) {
+          const e: EntryInput = { kind: r.kind, category: r.category || r.name, name: r.name, amount: r.amount, date: toISO(d), account: r.account ?? "", to_account: "", bucket: r.bucket, note: r.note ?? "" };
+          const month = db.get<{ id: number }>(`SELECT id FROM months WHERE ? BETWEEN start_date AND end_date`, e.date);
+          if (!month) continue;
+          // The account may have been removed since.
+          const known = db.get(`SELECT 1 FROM month_accounts WHERE month_id = ? AND account = ?`, month.id, e.account);
+          insertEntry(db, known ? e : { ...e, account: "" }, getRates(db));
+        }
+        db.run(`UPDATE recurring SET last_day = ? WHERE id = ?`, localISO(now), r.id);
+      });
+    } catch (e) {
+      if (!(e instanceof UserError)) console.error(e);
+      problem ||= `${r.name} is due but was not added. ${e instanceof UserError ? e.message : "Remove it under Bills and limits and add it again."}`;
+    }
   }
+  if (problem !== getSetting(db, "due-problem")) setSetting(db, "due-problem", problem);
 }

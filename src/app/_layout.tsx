@@ -12,6 +12,9 @@ import { NavBar } from "@/components/NavBar";
 import { loadPreferences, wakeUp } from "@/store";
 import { useColors } from "@/theme";
 
+// Expo Router shows this when a screen throws.
+export { Crash as ErrorBoundary } from "@/features/Crash";
+
 loadPreferences();
 
 export default function RootLayout() {

@@ -3,7 +3,7 @@
  * The pad is part of the form: it opens under the field and covers nothing. Fields that share a line go in one
  * `PadRow`, so the pad takes the full width under that line.
  */
-import { Check, Delete } from "lucide-react-native";
+import { Check, Delete } from "./icons";
 import { createContext, use, useEffect, useEffectEvent, useId, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import { BACK, isSum, press, readable, toPad, total } from "@/lib/numpad";

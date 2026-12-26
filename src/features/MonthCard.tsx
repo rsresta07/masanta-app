@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { Pencil } from "lucide-react-native";
+import { Pencil } from "@/components/icons";
 import { View } from "react-native";
 import { Bar, Between, Button, Card, CategoryIcon, Fact, Line, Row, Txt } from "@/components/ui";
 import type { BudgetMonth } from "@/core/types";

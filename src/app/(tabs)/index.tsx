@@ -1,6 +1,6 @@
 /** Home: what this month and next month will likely cost. */
 import { useRouter } from "expo-router";
-import { FileUp, Plus } from "lucide-react-native";
+import { FileUp, Plus } from "@/components/icons";
 import { useState } from "react";
 import { Button, Card, Screen, Txt } from "@/components/ui";
 import { pickCurrentMonth } from "@/core/types";
@@ -12,6 +12,7 @@ import { CategoryForecast } from "@/features/home/CategoryForecast";
 import { MonthTiles, type MonthView } from "@/features/home/MonthTiles";
 import { NextMonth } from "@/features/home/NextMonth";
 import { PlannedCosts } from "@/features/home/PlannedCosts";
+import { BackupReminder, WaitingEntry } from "@/features/home/Reminders";
 import { ThisMonth } from "@/features/home/ThisMonth";
 import { TrackRecord } from "@/features/home/TrackRecord";
 import { EntryRow } from "@/features/EntryRow";
@@ -45,12 +46,14 @@ export default function Home() {
   return (
     <Screen>
       <CashewNote />
+      <WaitingEntry />
       {both ? (
         <MonthTiles view={shown} onPick={setView} now={{ name: outlook.month, amount: outlook.projected }} next={{ name: prediction.next_month, amount: prediction.predicted_total_expense }} />
       ) : null}
       {shown === "now" && outlook ? <ThisMonth outlook={outlook} month={month} /> : null}
       {shown === "next" ? <NextMonth pred={prediction} startsIn={month.days_left} /> : null}
       <Alerts months={months} month={month} />
+      <BackupReminder />
       <Accounts accounts={month.accounts} rates={rates} />
       <CategoryForecast pred={prediction} outlook={outlook} view={shown} />
       <PlannedCosts plans={planned} month={month} />

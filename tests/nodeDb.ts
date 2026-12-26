@@ -1,7 +1,7 @@
 /// <reference types="node" />
 /** The `Db` interface on Node's own SQLite, so tests run the same code as the phone. */
 import { DatabaseSync } from "node:sqlite";
-import type { Db } from "../src/data/db";
+import { transactions, type Db } from "../src/data/db";
 import { migrate } from "../src/data/schema";
 
 export function nodeDb(path = ":memory:", readOnly = false): Db {
@@ -14,17 +14,7 @@ export function nodeDb(path = ":memory:", readOnly = false): Db {
       return { id: Number(r.lastInsertRowid), changes: Number(r.changes) };
     },
     exec: (sql) => raw.exec(sql),
-    tx: (work) => {
-      raw.exec("BEGIN");
-      try {
-        const out = work();
-        raw.exec("COMMIT");
-        return out;
-      } catch (e) {
-        raw.exec("ROLLBACK");
-        throw e;
-      }
-    },
+    tx: transactions((sql) => raw.exec(sql)),
   };
 }
 

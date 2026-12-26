@@ -1,6 +1,6 @@
 /** Pick a Cashew export, check how it was understood, then save. Safe to repeat with a newer export. */
 import { useRouter } from "expo-router";
-import { FileUp } from "lucide-react-native";
+import { FileUp } from "@/components/icons";
 import { useState } from "react";
 import { View } from "react-native";
 import { Button, Card, CategoryIcon, Chips, Fact, Problem, Row, Screen, Toggle, Txt } from "@/components/ui";

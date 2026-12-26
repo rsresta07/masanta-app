@@ -4,16 +4,18 @@ import test from "node:test";
 import { bsMonth, localDay, monthDays, monthLabel, monthOfDay, monthRange, parseLabel, toDay } from "../src/core/bs";
 import { readCashew } from "../src/core/cashew";
 import { pickCurrentMonth, type EntryInput } from "../src/core/types";
-import { exportBackup, parseBackup, restoreBackup } from "../src/data/backup";
+import { backupDue, exportBackup, parseBackup, restoreBackup } from "../src/data/backup";
 import { importCashew, previewCashew, type CashewOptions } from "../src/data/cashewImport";
-import { changedMonths, lastExport, rememberImport, setAuto, updateFromCashew } from "../src/data/cashewSync";
+import { changedMonths, chosenParts, lastExport, rememberImport, setAuto, updateFromCashew } from "../src/data/cashewSync";
 import { UserError, type Db } from "../src/data/db";
 import { addAccount, removeAccount, setAccountHidden, setAccountSavings, updateAccount } from "../src/data/accounts";
 import { addEntries, deleteEntry, getEntry, goalEntries, listEntries, listLoans, updateEntry } from "../src/data/entries";
-import { listGoals, moveGoalMoney, saveGoal } from "../src/data/goals";
+import { deleteGoal, listGoals, moveGoalMoney, saveGoal } from "../src/data/goals";
 import { ensureMonths, loadMonths, updateMonth } from "../src/data/months";
 import { addPlanned, listPlanned, payPlanned } from "../src/data/planned";
-import { addRule, deleteAllowance, deleteRule, loadRules } from "../src/data/recurring";
+import { addRule, deleteAllowance, deleteRule, listAllowances, loadRules, saveAllowance } from "../src/data/recurring";
+import { getSetting, setSetting } from "../src/data/schema";
+import { listDebts, netWorth, saveDebt } from "../src/data/planner";
 import { addDue, addRepeating } from "../src/data/repeats";
 import { getWorkspace } from "../src/data/workspace";
 import { monthFigures, startedWith } from "../src/lib/money";
@@ -305,7 +307,7 @@ test("a goal can pay for something: it is spending, and the money to spend stays
   assert.equal(account(db, "Bank"), 600);
   assert.deepEqual([listGoals(db, NOW)[0].collected_total, listGoals(db, NOW)[0].places[0].amount], [250, 250]);
   assert.equal(goalEntries(db, "Emergency", 9).length, 2);
-  assert.throws(() => addEntries(db, [{ ...lunch, amount: 251, goal: "Emergency" }], RATES), /holds only/);
+  assert.throws(() => addEntries(db, [{ ...lunch, amount: 251, goal: "Emergency" }], RATES), /not enough money in Emergency/);
   deleteEntry(db, id, RATES);
   assert.deepEqual([monthFigures(month(db)), listGoals(db, NOW)[0].collected_total], [f, 400]);
 });
@@ -440,4 +442,99 @@ test("a backup restores to the same data and forecast", () => {
   assert.deepEqual([again.transactions, again.months_kept], [0, 1]);
   assert.throws(() => parseBackup("{}"), UserError);
   assert.throws(() => parseBackup("not json"), UserError);
+});
+
+test("a savings entry can be changed after some of its money was used", () => {
+  const db = ready();
+  saveGoal(db, { name: "Laptop", target_amount: 0, collected_total: 0, target_date: "", remarks: "", type: "Need" }, NOW);
+  const [id] = addEntries(db, [{ ...lunch, category: "Laptop", name: "", bucket: "Future You", amount: 500 }], RATES);
+  addEntries(db, [{ ...lunch, amount: 400, goal: "Laptop" }], RATES);
+  const now = () => { const [g] = listGoals(db, NOW); return [g.collected_total, g.places.map((p) => [p.account, p.amount]), account(db, "Bank")]; };
+  const change = (patch: Partial<EntryInput>) => updateEntry(db, id, { ...getEntry(db, id)!, ...patch }, RATES);
+  assert.deepEqual(now(), [100, [["Bank", 100]], 500]);
+  change({ note: "from salary" });
+  assert.deepEqual(now(), [100, [["Bank", 100]], 500]);
+  change({ amount: 450 });
+  assert.deepEqual(now(), [50, [["Bank", 50]], 550]);
+  assert.throws(() => change({ amount: 300 }), /NPR 100.* is missing/);
+  assert.throws(() => deleteEntry(db, id, RATES), UserError);
+  assert.deepEqual(now(), [50, [["Bank", 50]], 550]);
+});
+
+test("an entry whose goal or account is gone can still be renamed", () => {
+  const db = ready();
+  saveGoal(db, { name: "Laptop", target_amount: 0, collected_total: 300, target_date: "", remarks: "", type: "Need" }, NOW);
+  const [a, b] = addEntries(db, [{ ...lunch, amount: 100, goal: "Laptop" }, { ...lunch, account: "Cash" }], RATES);
+  deleteGoal(db, "Laptop");
+  removeAccount(db, "Cash", NOW);
+  for (const id of [a, b]) {
+    updateEntry(db, id, { ...getEntry(db, id)!, name: "Dinner" }, RATES);
+    assert.equal(getEntry(db, id)?.name, "Dinner");
+  }
+  updateEntry(db, a, { ...getEntry(db, a)!, goal: "", amount: 120 }, RATES);
+  assert.equal(account(db, "Bank"), 880);
+});
+
+test("a repeating entry without an exchange rate waits, and never stops the app from starting", () => {
+  const db = ready();
+  db.run("INSERT INTO rates VALUES ('USD', 140)");
+  addAccount(db, { account: "Dollar", amount: 100, currency: "USD", savings: false, inStart: true }, NOW);
+  addRepeating(db, { ...lunch, category: "Fun", name: "Netflix", account: "Dollar", date: "2026-10-28" }, "weekly", { USD: 140 });
+  addRepeating(db, { ...lunch, category: "Fun", name: "Paper", date: "2026-10-28" }, "weekly", RATES);
+  db.run("DELETE FROM rates");
+  const later = new Date(2026, 10, 5, 12);
+  const count = (name: string) => listEntries(db, { search: name, limit: 99 }).total;
+  addDue(db, later);
+  assert.deepEqual([count("Netflix"), count("Paper")], [1, 2]);
+  assert.match(getSetting(db, "due-problem"), /^Netflix is due/);
+  db.run("INSERT INTO rates VALUES ('USD', 140)");
+  addDue(db, later);
+  assert.deepEqual([count("Netflix"), count("Paper"), getSetting(db, "due-problem")], [2, 2, ""]);
+});
+
+test("a failed part inside a larger change undoes only itself, a failed whole undoes all", () => {
+  const db = ready();
+  const names = () => db.all<{ name: string }>("SELECT name FROM goals ORDER BY name").map((g) => g.name);
+  const add = (name: string) => db.run("INSERT INTO goals (name) VALUES (?)", name);
+  db.tx(() => {
+    add("A");
+    assert.throws(() => db.tx(() => { add("B"); throw new Error("no"); }));
+    add("C");
+  });
+  assert.deepEqual(names(), ["A", "C"]);
+  assert.throws(() => db.tx(() => { db.tx(() => add("D")); throw new Error("no"); }));
+  assert.deepEqual(names(), ["A", "C"]);
+});
+
+test("a backup keeps carried over limits, old debts and the Cashew choices", () => {
+  const db = ready();
+  saveAllowance(db, { category: "Food", amount: 1000, rollover: true }, NOW);
+  saveDebt(db, { name: "Bike", balance: 900, apr: 0, min_payment: 0 }, NOW);
+  const later = new Date(2026, 11, 20, 12);
+  ensureMonths(db, later);
+  saveDebt(db, { name: "Bike", balance: 700, apr: 0, min_payment: 0 }, later);
+  rememberImport(db, readCashew(cashewFile(), NOW), { transactions: true, goals: false, recurring: true, limits: false }, null, NOW);
+  const other = freshDb();
+  restoreBackup(other, parseBackup(JSON.stringify(exportBackup(db, later))), later);
+  assert.deepEqual(listAllowances(other, later), listAllowances(db, later));
+  assert.equal(listAllowances(other, later)[0].carry_in, 2000);
+  assert.deepEqual(netWorth(other, loadMonths(other, later), RATES), netWorth(db, loadMonths(db, later), RATES));
+  assert.deepEqual(listDebts(other).map((d) => d.balance), [700]);
+  assert.deepEqual([chosenParts(other)?.goals, chosenParts(other)?.recurring], [false, true]);
+  // One made before these were in it still opens.
+  const old = JSON.parse(JSON.stringify(exportBackup(db, later)));
+  delete old.cashew;
+  delete old.debts[0].history;
+  delete old.allowances[0].created_on;
+  assert.equal(restoreBackup(freshDb(), parseBackup(JSON.stringify(old)), later).skipped, 0);
+});
+
+test("a backup is asked for once a month, and only when there is something to lose", () => {
+  const db = ready();
+  assert.equal(backupDue(db, NOW), false);
+  addEntries(db, Array.from({ length: 20 }, () => ({ ...lunch, amount: 1 })), RATES);
+  assert.equal(backupDue(db, NOW), true);
+  setSetting(db, "last-backup", "2026-10-29");
+  assert.equal(backupDue(db, NOW), false);
+  assert.equal(backupDue(db, new Date(2026, 10, 28, 12)), true);
 });

@@ -4,11 +4,12 @@
  */
 import { monthLabel } from "../core/bs";
 import type { CashewResult } from "../core/cashew";
-import { importCashew, type CashewOptions } from "./cashewImport";
+import { importCashew } from "./cashewImport";
+import { chosenParts, offeredBefore, rememberChoices, type CashewParts } from "./cashewMemory";
 import { UserError, type Db } from "./db";
 import { getSetting, setSetting } from "./schema";
 
-export type CashewParts = Pick<CashewOptions, "transactions" | "goals" | "recurring" | "limits">;
+export { chosenParts, type CashewParts };
 /** The export the figures come from. */
 export interface ExportMark {
   name: string;
@@ -22,8 +23,6 @@ const read = <T>(db: Db, key: string): T | null => JSON.parse(getSetting(db, key
 export const isAutoOn = (db: Db) => getSetting(db, "cashew-auto") === "1";
 export const setAuto = (db: Db, on: boolean) => setSetting(db, "cashew-auto", on ? "1" : "");
 export const lastExport = (db: Db) => read<ExportMark>(db, "cashew-export");
-/** What the person chose to bring in, or null when no import was checked yet. */
-export const chosenParts = (db: Db) => read<CashewParts>(db, "cashew-parts");
 
 const itemKeys = (res: CashewResult) => ({
   goals: res.goals.map((g) => `goal:${g.name.toLowerCase()}`),
@@ -33,9 +32,8 @@ const itemKeys = (res: CashewResult) => ({
 
 /** Call after every import. Remembers what was offered, so something deleted here does not come back. */
 export function rememberImport(db: Db, res: CashewResult, parts: CashewParts, file: Omit<ExportMark, "at"> | null, now: Date) {
-  const offered = new Set([...(read<string[]>(db, "cashew-offered") ?? []), ...Object.values(itemKeys(res)).flat()]);
-  setSetting(db, "cashew-offered", JSON.stringify([...offered]));
-  setSetting(db, "cashew-parts", JSON.stringify(parts));
+  const offered = new Set([...offeredBefore(db), ...Object.values(itemKeys(res)).flat()]);
+  rememberChoices(db, { parts, offered: [...offered] });
   if (file) setSetting(db, "cashew-export", JSON.stringify({ ...file, at: now.toISOString() }));
 }
 
@@ -45,7 +43,7 @@ export const forgetCashew = (db: Db) =>
 
 /** Goals, bills and limits not seen in an export before, plus goals that still exist here and need new figures. */
 function withoutDeleted(db: Db, res: CashewResult): CashewResult {
-  const offered = new Set(read<string[]>(db, "cashew-offered") ?? []);
+  const offered = new Set(offeredBefore(db));
   const keys = itemKeys(res);
   return {
     ...res,

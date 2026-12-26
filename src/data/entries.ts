@@ -6,9 +6,9 @@ import { isDate } from "../core/bs";
 import { clean, round2 } from "../core/num";
 import { SAVINGS } from "../core/predict";
 import type { Entry, EntryInput, Loan } from "../core/types";
-import { BASE_CURRENCY, convert, formatMoney, type Rates } from "../lib/currency";
+import { BASE_CURRENCY, convert, type Rates } from "../lib/currency";
 import { UserError, type Db } from "./db";
-import { moveGoal } from "./goals";
+import { settleGoal, shiftGoal } from "./goals";
 import { validBucket } from "./months";
 import { keepTypedIncome } from "./recurring";
 
@@ -36,7 +36,7 @@ export function checkEntry(input: EntryInput): EntryInput {
   return { ...e, to_account: "", goal: e.bucket === SAVINGS ? "" : e.goal, bucket: e.kind === "income" ? "" : e.bucket, name: e.name || e.category };
 }
 
-/** Adds an entry to its month (sign 1) or takes it out again (sign -1). Call inside a transaction. */
+/** Adds an entry to its month (sign 1) or takes it out again (sign -1). Call inside a transaction, and `settle` at its end. */
 function applyEntry(db: Db, e: EntryInput, sign: 1 | -1, rates: Rates) {
   const m = db.get<{ id: number; start_date: string }>(`SELECT id, start_date FROM months WHERE ? BETWEEN start_date AND end_date`, e.date);
   if (!m) throw new UserError("There is no month for that date yet. Add the month first, under Budget.");
@@ -48,7 +48,7 @@ function applyEntry(db: Db, e: EntryInput, sign: 1 | -1, rates: Rates) {
       throw new UserError(`You can't get back more than you spent on ${e.category} that month. Record it as income instead.`);
     }
     cash = -applied;
-    if (e.bucket === SAVINGS) moveGoal(db, e.category, m.start_date, applied, "deposit", e.account);
+    if (e.bucket === SAVINGS) shiftGoal(db, e.category, m.start_date, applied, "deposit", e.account);
   } else if (e.kind === "income") {
     keepTypedIncome(db, m.id);
     cash = shiftLine(db, "month_incomes", m.id, e.category, "", change);
@@ -59,11 +59,9 @@ function applyEntry(db: Db, e: EntryInput, sign: 1 | -1, rates: Rates) {
   }
   if (e.goal) {
     // The goal takes the difference instead of the month's cash; its share of the account changes with it.
-    const g = db.get<{ v: number }>(`SELECT collected_total AS v FROM goals WHERE name = ?`, e.goal);
-    if (sign > 0 && !g) throw new UserError("That goal no longer exists.");
-    if (sign > 0 && g!.v + cash < -0.004) throw new UserError(`${e.goal} holds only ${formatMoney(g!.v)}.`);
+    if (sign > 0 && !db.get(`SELECT 1 FROM goals WHERE name = ?`, e.goal)) throw new UserError("That goal no longer exists. Choose another one, or No goal.");
     shiftLine(db, "month_expenses", m.id, e.goal, SAVINGS, cash);
-    moveGoal(db, e.goal, m.start_date, cash, "entry", e.account);
+    shiftGoal(db, e.goal, m.start_date, cash, "entry", e.account);
     cash = 0;
   }
   // Later months started from what this one left, so they move by the same amount.
@@ -81,6 +79,18 @@ function applyEntry(db: Db, e: EntryInput, sign: 1 | -1, rates: Rates) {
     move(e.account, e.kind === "income" || e.kind === "borrowed" ? change : -change, BASE_CURRENCY);
   }
 }
+
+/** Checks the goals that entries touched, once all of them are applied. */
+function settle(db: Db, ...entries: EntryInput[]) {
+  for (const e of entries) {
+    const goal = e.kind === "expense" && e.bucket === SAVINGS ? e.category : e.goal;
+    if (goal) settleGoal(db, goal, e.account);
+  }
+}
+
+/** Only the title or note differ, so no total has to move. An entry whose goal or account is gone can then still be corrected. */
+const sameMoney = (a: EntryInput, b: EntryInput) =>
+  a.kind === b.kind && a.category === b.category && a.bucket === b.bucket && a.amount === b.amount && a.date === b.date && a.account === b.account && a.to_account === b.to_account && (a.goal ?? "") === (b.goal ?? "");
 
 /** Changes one line of a month and returns the change really made: only a savings line goes below zero. */
 function shiftLine(db: Db, table: "month_expenses" | "month_incomes", monthId: number, name: string, bucket: string, change: number): number {
@@ -107,7 +117,7 @@ function shiftAccount(db: Db, m: { id: number; start_date: string }, account: st
     `SELECT a.id, a.month_id, a.currency FROM month_accounts a JOIN months m ON m.id = a.month_id WHERE m.start_date >= ? AND a.account = ?`,
     m.start_date, account,
   );
-  if (mustExist && !rows.some((r) => r.month_id === m.id)) throw new UserError(`There is no account called ${account} in that month.`);
+  if (mustExist && !rows.some((r) => r.month_id === m.id)) throw new UserError(`There is no account called ${account} in that month. Choose another one, or No account.`);
   for (const r of rows) {
     const v = convert(amount, currency, r.currency, rates);
     if (v === null) throw new UserError(`There is no exchange rate for ${account} yet. Refresh the rates in Settings while online.`);
@@ -137,6 +147,7 @@ const toEntry = (r: Row): Entry => ({ ...r, linked: !!r.linked });
 export function insertEntry(db: Db, input: EntryInput, rates: Rates): number {
   const e = checkEntry(input);
   applyEntry(db, e, 1, rates);
+  settle(db, e);
   if (e.category) db.run(`INSERT OR IGNORE INTO categories (name, bucket) VALUES (?, ?)`, e.category, e.bucket);
   const { id } = db.run(
     `INSERT INTO entries (kind, category, name, amount, date, account, to_account, bucket, note, goal) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -160,9 +171,13 @@ export function updateEntry(db: Db, id: number, input: EntryInput, rates: Rates)
   db.tx(() => {
     const old = getEntry(db, id);
     if (!old) throw new UserError("That entry no longer exists.");
-    if (old.linked) {
+    if (old.linked && sameMoney(old, e)) {
+      // The month was changed here, so a later Cashew export must leave it alone.
+      db.run(`UPDATE months SET source = '' WHERE ? BETWEEN start_date AND end_date`, e.date);
+    } else if (old.linked) {
       applyEntry(db, old, -1, rates);
       applyEntry(db, e, 1, rates);
+      settle(db, old, e);
     }
     if (e.category) db.run(`INSERT OR IGNORE INTO categories (name, bucket) VALUES (?, ?)`, e.category, e.bucket);
     db.run(
@@ -178,7 +193,10 @@ export function deleteEntry(db: Db, id: number, rates: Rates) {
   db.tx(() => {
     const old = getEntry(db, id);
     if (!old) return;
-    if (old.linked) applyEntry(db, old, -1, rates);
+    if (old.linked) {
+      applyEntry(db, old, -1, rates);
+      settle(db, old);
+    }
     db.run(`DELETE FROM entries WHERE id = ?`, id);
     checkLoan(db, old);
   });

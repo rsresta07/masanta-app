@@ -1,6 +1,6 @@
 /** The current month. */
 import { useRouter } from "expo-router";
-import { History } from "lucide-react-native";
+import { History } from "@/components/icons";
 import { Button, Screen } from "@/components/ui";
 import { pickCurrentMonth } from "@/core/types";
 import { MonthDetails } from "@/features/MonthCard";

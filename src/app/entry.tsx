@@ -153,7 +153,7 @@ function EntryForm({ entry, first = "expense" }: { entry: Entry | null; first?: 
           </View>
         ) : null}
         {kind !== "transfer" ? <Select label={(kind === "income" || kind === "borrowed") !== back ? "Paid into" : "Paid from"} value={account} options={[{ value: "", label: "No account" }, ...options]} onChange={setAccount} /> : null}
-        {goals.length && type !== "saving" && type !== "transfer" ? (
+        {(goals.length || goal) && type !== "saving" && type !== "transfer" ? (
           <Select
             label={type === "income" || type === "borrowed" ? "Put it into a goal" : "Use money from a goal"} value={goal}
             options={[{ value: "", label: "No goal" }, ...goals.filter((g) => g.collected_total > 0 || g.name === goal || type === "income" || type === "borrowed").map((g) => ({ value: g.name, label: `${g.name} (${formatNPR(g.collected_total)})` }))]}

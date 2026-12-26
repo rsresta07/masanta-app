@@ -1,6 +1,6 @@
 # Learn Expo with this app
 
-You know the web app in `budget-predictor-next`. This guide explains the phone app by comparing the two. Keep the app open on your phone while you read: every "Try it" shows up there within a second of saving.
+You know the web app in `masanta-ui`. This guide explains the phone app by comparing the two. Keep the app open on your phone while you read: every "Try it" shows up there within a second of saving.
 
 ## 1. What is what
 
@@ -31,7 +31,7 @@ npx expo start
 ## 3. The folders
 
 ```
-budget-predictor-mobile/
+masanta-app/
 ├── app.json            Name, icon, splash screen, colors of the app
 ├── package.json        Packages and commands
 ├── metro.config.js     Bundler settings. You will rarely touch it

@@ -1,5 +1,5 @@
 /** The building blocks every screen is made of. Look here before styling anything by hand. */
-import { Check, ChevronDown, X, type LucideIcon } from "lucide-react-native";
+import { Check, ChevronDown, X, type LucideIcon } from "./icons";
 import { createContext, use, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import {
   Alert, BackHandler, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,

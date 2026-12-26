@@ -9,8 +9,29 @@ export interface Db {
   get<T>(sql: string, ...params: Param[]): T | null;
   run(sql: string, ...params: Param[]): { id: number; changes: number };
   exec(sql: string): void;
-  /** All or nothing: an error inside undoes everything. Do not nest. */
+  /** All or nothing: an error inside undoes everything. Inside another one, only its own part. */
   tx<T>(work: () => T): T;
+}
+
+/** Makes `tx` for a database. A savepoint works like a transaction, and also inside one. */
+export function transactions(exec: (sql: string) => void): Db["tx"] {
+  let depth = 0;
+  return (work) => {
+    const point = `level_${depth}`;
+    exec(`SAVEPOINT ${point}`);
+    depth++;
+    try {
+      const out = work();
+      exec(`RELEASE ${point}`);
+      return out;
+    } catch (e) {
+      exec(`ROLLBACK TO ${point}`);
+      exec(`RELEASE ${point}`);
+      throw e;
+    } finally {
+      depth--;
+    }
+  };
 }
 
 /** A problem the person can fix; its message is shown as it is. */

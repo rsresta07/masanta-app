@@ -1,17 +1,16 @@
 /** Look, backup, exchange rates and starting over. */
 import { useState } from "react";
 import { Button, Card, Chips, confirm, Problem, Screen, Txt } from "@/components/ui";
-import { localISO } from "@/core/bs";
-import { exportBackup, parseBackup, restoreBackup } from "@/data/backup";
+import { parseBackup, restoreBackup } from "@/data/backup";
 import { keepSafetyCopy } from "@/data/cashewImport";
 import { forgetCashew } from "@/data/cashewSync";
 import { ensureMonths } from "@/data/months";
 import { getDb } from "@/data/phoneDb";
 import { ratesDate, refreshRates } from "@/data/rates";
 import { clearAll, getSetting } from "@/data/schema";
-import { pickFile, shareText } from "@/files";
+import { pickFile, saveBackup } from "@/files";
 import { formatShortDate } from "@/lib/format";
-import { change, errorText, refresh, setTheme, useData, useSetting, type ThemeChoice } from "@/store";
+import { change, errorText, refresh, setTheme, useData, useSetting, wakeUp, type ThemeChoice } from "@/store";
 
 const THEMES: { value: ThemeChoice; label: string }[] = [
   { value: "system", label: "Like the phone" },
@@ -22,6 +21,7 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
 export default function Settings() {
   const theme = (useSetting("theme") || "system") as ThemeChoice;
   const rates = useData(ratesDate);
+  const lastBackup = useSetting("last-backup");
   const canUndo = useData((db) => getSetting(db, "safety-copy") !== "");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -44,7 +44,7 @@ export default function Settings() {
     setMessage(problem ? "" : ok);
   };
 
-  const backUp = () => run(() => shareText(`budget-backup-${localISO(new Date())}.json`, JSON.stringify(exportBackup(getDb(), new Date()), null, 2), "application/json"));
+  const backUp = () => run(() => saveBackup(getDb()).then(refresh));
   const restore = () =>
     run(async () => {
       const file = await pickFile();
@@ -92,9 +92,10 @@ export default function Settings() {
       {message ? <Txt bold color="primary">{message}</Txt> : null}
       <Problem text={error} />
       <Card title="Theme"><Chips options={THEMES} value={theme} onChange={setTheme} /></Card>
-      <Card title="Backup" note="Your data lives only on this phone. If the phone is lost or the app is removed, a backup file is the only way back.">
+      <Card title="Backup" note={`Your data lives on this phone. If the phone is lost or the app is removed, a backup file is the sure way back. ${lastBackup ? `Last saved ${formatShortDate(lastBackup)}.` : "None saved yet."}`}>
         <Button title="Save a backup" disabled={busy} onPress={() => void backUp()} />
         <Button title="Restore a backup" variant="secondary" disabled={busy} onPress={() => void restore()} />
+        <Txt kind="small" color="mutedText">Android may also keep a copy in your Google account, if backups are on in the phone&apos;s settings.</Txt>
         <Txt kind="small" color="mutedText">Backups from the web app work here too, and the other way round.</Txt>
         {canUndo ? <Button title="Undo the last replace or erase" variant="ghost" onPress={undo} /> : null}
       </Card>
@@ -105,11 +106,11 @@ export default function Settings() {
           disabled={busy}
           onPress={() => void run(async () => {
             await refreshRates(getDb(), new Date());
-            refresh();
+            wakeUp(); // a repeating entry may have waited for them
             return "The rates are up to date.";
           })}
         />
-        <Txt kind="small" color="mutedText">This is the only thing the app uses the internet for. Nothing about you is sent.</Txt>
+        <Txt kind="small" color="mutedText">Refreshing rates is the only thing the app itself uses the internet for. Nothing about you is sent.</Txt>
       </Card>
       <Card title="Start over"><Button title="Erase all data" variant="danger" onPress={erase} /></Card>
     </Screen>

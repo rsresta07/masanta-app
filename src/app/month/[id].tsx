@@ -1,7 +1,7 @@
 /** Edit a whole month by hand. The [id] in the file name is the month's number: /month/12. */
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
-import { Plus, Trash2 } from "lucide-react-native";
+import { Plus, Trash2 } from "@/components/icons";
 import { useState } from "react";
 import { View } from "react-native";
 import { AmountField, PadRow } from "@/components/AmountField";

@@ -1,5 +1,5 @@
 /** A date field with a Nepali calendar. Like the number pad it opens in the form, under the field. */
-import { Check, ChevronLeft, ChevronRight } from "lucide-react-native";
+import { Check, ChevronLeft, ChevronRight } from "./icons";
 import { use, useRef, useState, type ComponentRef } from "react";
 import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import { bsYear, dayOfMonth, isDate, localDay, monthDays, monthLabel, monthOfDay, monthRange, toDay, toISO, weekday } from "@/core/bs";

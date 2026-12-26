@@ -1,7 +1,7 @@
 /** The one real database: a file in the app's private storage, opened through expo-sqlite. */
 import { deserializeDatabaseSync, openDatabaseSync, type SQLiteDatabase } from "expo-sqlite";
 import { NOT_CASHEW } from "../core/cashew";
-import { UserError, type Db } from "./db";
+import { transactions, UserError, type Db } from "./db";
 import { ensureMonths } from "./months";
 import { migrate } from "./schema";
 
@@ -14,13 +14,7 @@ function wrap(raw: SQLiteDatabase): Db {
       return { id: r.lastInsertRowId, changes: r.changes };
     },
     exec: (sql) => raw.execSync(sql),
-    tx: (work) => {
-      let out!: ReturnType<typeof work>;
-      raw.withTransactionSync(() => {
-        out = work();
-      });
-      return out;
-    },
+    tx: transactions((sql) => raw.execSync(sql)),
   };
 }
 
@@ -30,6 +24,9 @@ let db: Db | undefined;
 export function getDb(): Db {
   if (!db) {
     const opened = wrap(openDatabaseSync("budget.db"));
+    // Saves go to a log beside the file first: much less writing to the phone's storage per change.
+    opened.get("PRAGMA journal_mode = WAL");
+    opened.exec("PRAGMA synchronous = NORMAL");
     migrate(opened);
     ensureMonths(opened, new Date());
     db = opened;

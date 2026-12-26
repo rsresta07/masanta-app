@@ -1,5 +1,5 @@
 /** Categories: icon, color, and whether they are needs, wants or savings. */
-import { Plus } from "lucide-react-native";
+import { Plus } from "@/components/icons";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Button, Card, CategoryIcon, Chips, confirm, Field, Problem, Screen, Sheet, Txt } from "@/components/ui";

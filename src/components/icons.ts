@@ -4,6 +4,7 @@
  */
 export type { LucideIcon } from "lucide-react-native";
 export { default as ArrowRightLeft } from "lucide-react-native/icons/arrow-right-left";
+export { default as Bell } from "lucide-react-native/icons/bell";
 export { default as ChartColumn } from "lucide-react-native/icons/chart-column";
 export { default as ChartPie } from "lucide-react-native/icons/chart-pie";
 export { default as Check } from "lucide-react-native/icons/check";

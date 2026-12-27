@@ -1,6 +1,6 @@
 # App Lock (Phone app)
 
-An optional lock on the whole app. It uses what the phone is unlocked with: fingerprint, face, PIN, pattern or password. Off until switched on in Settings.
+An optional lock on the whole app. It uses what the phone is unlocked with: fingerprint, face, PIN, pattern or password. Off until switched on, at the first start or in Settings.
 
 Why it works this way: [Decision 1](./adr/0001-lock-capture-notifications.md).
 

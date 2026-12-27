@@ -47,6 +47,7 @@ screen
 | Setting | Holds |
 |---|---|
 | `theme`, `hide-amounts` | Look |
+| `welcome` | The question of the first start to ask next: empty for the first, `lock`, `payments`, or `done` |
 | `calendar` | `english`, or empty for [Nepali months](./months.md) |
 | `app-lock`, `app-lock-after` | [App lock](./app-lock.md) |
 | `notices`, `notices-off`, `notices-said` | [Notifications](./notifications.md) |

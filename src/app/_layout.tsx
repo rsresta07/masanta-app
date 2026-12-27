@@ -11,6 +11,7 @@ import { EyeButton } from "@/components/EyeButton";
 import { NavBar } from "@/components/NavBar";
 import { LockCover } from "@/features/LockCover";
 import { NoticeTaps } from "@/features/NoticeTaps";
+import { Welcome } from "@/features/Welcome";
 import { cameBack, loadLock, wentAway } from "@/lock";
 import { canNotify, planSoon, startNotices } from "@/notices";
 import { loadPreferences, wakeUp } from "@/store";
@@ -65,6 +66,7 @@ export default function RootLayout() {
       </Stack>
       <NavBar />
       {canNotify ? <NoticeTaps /> : null}
+      <Welcome />
       <LockCover />
     </ThemeProvider>
   );

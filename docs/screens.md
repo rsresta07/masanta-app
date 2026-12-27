@@ -35,10 +35,12 @@ _layout.tsx              Stack: screens on top of each other
 ├── entry                opens from below
 ├── all other screens    from More
 ├── NavBar               drawn once, so it stays under every page
+├── Welcome              the questions of the first start; shows nothing afterwards
 ├── NoticeTaps           shows nothing; opens the page a notification is about
 └── LockCover            drawn once, over everything while locked
 ```
 
+- [Welcome.tsx](../src/features/Welcome.tsx) asks a new phone about [notifications](./notifications.md), the [lock](./app-lock.md) and [reading payments](./payment-capture.md), one at a time. "Not now" always works, and Settings has all three. Where payments can't be read, such as in Expo Go, there are two questions. A phone that had Masanta before is not asked.
 - `_layout.web.tsx` replaces the outer layout in the browser preview.
 - [Crash.tsx](../src/features/Crash.tsx) catches a screen that fails, instead of the app closing.
 

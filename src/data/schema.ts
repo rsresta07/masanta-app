@@ -91,6 +91,8 @@ const STEPS = [
    );`,
   // The QR code people scan to pay into an account, as in lib/qr.ts. It is in the widget only when chosen.
   `CREATE TABLE account_qrs (account TEXT PRIMARY KEY COLLATE NOCASE, dots TEXT NOT NULL, widget INTEGER NOT NULL DEFAULT 0);`,
+  // Only a new phone gets the questions of the first start: one that has months was in use already.
+  `INSERT OR IGNORE INTO settings (key, value) SELECT 'welcome', 'done' WHERE EXISTS (SELECT 1 FROM months);`,
 ];
 
 export const STARTER_CATEGORIES: [name: string, icon: string, color: string, bucket: string][] = [

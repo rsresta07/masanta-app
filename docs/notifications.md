@@ -1,6 +1,6 @@
 # Notifications (Phone app)
 
-Reminders the phone shows by itself, also while the app is closed. Off until switched on in Settings. Nothing is sent over the internet.
+Reminders the phone shows by itself, also while the app is closed. Off until switched on, at the first start or in Settings. Nothing is sent over the internet.
 
 Why it works this way: [Decision 1](./adr/0001-lock-capture-notifications.md).
 

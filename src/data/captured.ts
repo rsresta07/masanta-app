@@ -47,6 +47,12 @@ export function addSource(db: Db, s: CaptureSource) {
 export const removeSource = (db: Db, s: CaptureSource) => setSources(db, captureSources(db).filter((x) => !(x.app === s.app && same(x.sender, s.sender))));
 export const setSourceAccount = (db: Db, s: CaptureSource, account: string) => setSources(db, captureSources(db).map((x) => (x.app === s.app && same(x.sender, s.sender) ? { ...x, account } : x)));
 
+/** An account got another name: its bank or wallet, and the payments still waiting, go with it. */
+export function renameInCaptured(db: Db, old: string, name: string) {
+  setSources(db, captureSources(db).map((s) => (s.account.toLowerCase() === old.toLowerCase() ? { ...s, account: name } : s)));
+  db.run(`UPDATE captured SET account = ? WHERE account = ? COLLATE NOCASE`, name, old);
+}
+
 /** In words, what a look at the notifications found. `seen` holds only messages from the chosen apps. */
 export function whatWasSeen(list: CaptureSource[], look: { running: boolean; seen: { app: string; sender: string; why: string }[] }): string {
   if (!look.running) return "Android had stopped reading notifications and was asked to start again. Wait a few seconds and check once more. If this stays, turn the access off and on in the phone's settings.";

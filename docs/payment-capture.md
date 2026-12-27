@@ -30,7 +30,7 @@ src/app/captured.tsx      Payments to check: add, change first, or ignore
 |---|---|
 | `capture` | `1` when spending comes from payment notifications |
 | `capture-since` | When it was switched on. Earlier notifications are ignored |
-| `capture-sources` | The chosen apps and senders, and the account of each |
+| `capture-sources` | The chosen apps and senders, and the account of each. Renaming an account changes it here and in the payments that wait |
 | `bills-checked`, `bills-until` | Up to which day bills were put on the list, and how long that goes on after switching off |
 
 ---

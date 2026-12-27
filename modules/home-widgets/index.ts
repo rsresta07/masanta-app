@@ -12,8 +12,6 @@ interface HomeWidgets {
   readQr(uri: string): Promise<{ text: string; dots: string } | null>;
   /** Draws a QR code with its name as a PNG and returns where it is. */
   qrPicture(dots: string, name: string): Promise<string>;
-  /** Full brightness while a QR code is on the screen. */
-  bright(on: boolean): void;
 }
 
 export default requireOptionalNativeModule<HomeWidgets>("HomeWidgets");

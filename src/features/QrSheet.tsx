@@ -1,11 +1,11 @@
 /** The QR code of one account: showing it, sending it, and choosing it from a picture. */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { QrPicture } from "@/components/QrPicture";
 import { Button, confirm, Problem, Sheet, Toggle, Txt } from "@/components/ui";
 import { getQr, removeQr, saveQr, setQrInWidget, type AccountQr } from "@/data/qrs";
 import { isOneTime } from "@/lib/qr";
 import { change, errorText, useData } from "@/store";
-import { bright, hasWidgets, pickQr, shareQr } from "@/widgets";
+import { hasWidgets, pickQr, shareQr } from "@/widgets";
 
 /** `account` is empty while it is closed. */
 export function QrSheet({ account, onClose }: { account: string; onClose: () => void }) {
@@ -59,10 +59,6 @@ function QrBody({ account }: { account: string }) {
 }
 
 function Shown({ qr, busy, onShare, onError }: { qr: AccountQr; busy: boolean; onShare: () => void; onError: (problem: string) => void }) {
-  useEffect(() => {
-    bright(true);
-    return () => void bright(false);
-  }, []);
   return (
     <>
       <QrPicture dots={qr.dots} label={`QR code to pay into ${qr.account}`} />

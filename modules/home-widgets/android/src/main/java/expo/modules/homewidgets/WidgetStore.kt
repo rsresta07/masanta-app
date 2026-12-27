@@ -29,4 +29,19 @@ internal class WidgetStore(context: Context) {
     val list = data().optJSONArray("qrs") ?: return emptyList()
     return (0 until list.length()).mapNotNull { list.optJSONObject(it) }.map { Code(it.optString("name"), it.optString("dots")) }
   }
+
+  /** The code one My QR widget shows, kept by name so it stays when others are added. Null without any codes. */
+  fun shown(widget: Int): Code? {
+    val codes = codes()
+    return codes.find { it.name == prefs.getString("qr-$widget", null) } ?: codes.firstOrNull()
+  }
+
+  /** Moves that widget to another code. After the last comes the first. */
+  fun turn(widget: Int, by: Int) {
+    val codes = codes()
+    if (codes.isEmpty()) return
+    prefs.edit().putString("qr-$widget", codes[(codes.indexOf(shown(widget)) + by).mod(codes.size)].name).apply()
+  }
+
+  fun forget(widgets: IntArray) = prefs.edit().apply { for (id in widgets) remove("qr-$id") }.apply()
 }

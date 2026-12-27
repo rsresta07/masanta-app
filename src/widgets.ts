@@ -52,5 +52,3 @@ export async function pickQr(): Promise<{ text: string; dots: string } | null> {
 export async function shareQr(dots: string, name: string) {
   if (native) await sharePicture(await native.qrPicture(dots, name), name);
 }
-
-export const bright = (on: boolean) => native?.bright(on);

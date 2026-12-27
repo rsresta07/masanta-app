@@ -22,7 +22,7 @@ every change ──> src/widgets.ts ──> data/widgets.ts          │
 | Quick add | Spending, Income, To a goal | Opens the form with that chosen |
 | This month | How much of your money is spent | Home |
 | Goal | How far one goal is | Goals |
-| My QR | The chosen QR codes, one at a time | That code over the whole screen, bright |
+| My QR | The chosen QR codes, one at a time | That code over the whole screen |
 
 ---
 
@@ -44,7 +44,7 @@ The picture itself is not kept. The dots take 2 to 4 KB and stay sharp at any si
 
 **Adding a widget:** Settings, Widgets, *Add*. If the home screen can't be asked, the card says how to do it by hand.
 
-- In My QR, swipe **up or down**, or use the arrows. Android keeps a swipe to the side for its own pages.
+- My QR shows one code at a time. The arrows show the next one, and each widget remembers its own.
 - Renaming an account keeps its QR. Removing the account removes it.
 - After the month ends, This month asks to open the app instead of showing old figures.
 
@@ -57,7 +57,7 @@ The picture itself is not kept. The dots take 2 to 4 KB and stay sharp at any si
 
 ## 4. Current Scope & Limitations
 
-- Not tried on a phone yet.
+- My QR was seen on a phone once and drawn anew after that. The new one, and the other widgets, are not tried yet.
 - One QR per account, and the same goal in every Goal widget.
 - Widgets change when the app is opened or something is changed in it.
 - The website has neither. A [backup](./backup.md) that goes through it loses the QR codes.

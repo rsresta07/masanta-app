@@ -14,7 +14,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * One QR code over the whole screen, as bright as it goes. Opened from the widget without the app lock, so it knows
+ * One QR code over the whole screen. Opened from the widget without the app lock, so it knows
  * only the codes chosen for the widget and leads nowhere else. A tap closes it.
  */
 class QrActivity : Activity() {
@@ -22,7 +22,6 @@ class QrActivity : Activity() {
     super.onCreate(state)
     val code = WidgetStore(this).codes().find { it.name == intent.getStringExtra(NAME) } ?: return finish()
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-    window.attributes = window.attributes.apply { screenBrightness = 1f }
     val picture = ImageView(this).apply {
       // Without smoothing the edges stay sharp.
       setImageDrawable(BitmapDrawable(resources, QrPictures.draw(code.dots, 1000)).apply { isFilterBitmap = false })

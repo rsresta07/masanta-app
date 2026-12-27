@@ -8,9 +8,11 @@
 import { localISO } from "../core/bs";
 import { clean, round2 } from "../core/num";
 import { normaliseCurrency, toNPR } from "../lib/currency";
+import { renameInCaptured } from "./captured";
 import { UserError, type Db } from "./db";
 import { removeQr } from "./qrs";
 import { getRates } from "./rates";
+import { getSetting, setSetting } from "./schema";
 
 export const accountPrefs = (db: Db) =>
   db.all<{ account: string; savings: number; hidden: number }>(`SELECT account, savings, hidden FROM account_prefs ORDER BY account`).map((p) => ({ account: p.account, savings: !!p.savings, hidden: !!p.hidden }));
@@ -124,6 +126,8 @@ export function updateAccount(db: Db, old: string, a: Omit<AccountInput, "curren
       db.run(`UPDATE goal_places SET account = ? WHERE account = ?`, name, old);
       db.run(`UPDATE recurring SET account = ? WHERE account = ? COLLATE NOCASE`, name, old);
       db.run(`UPDATE OR REPLACE account_qrs SET account = ? WHERE account = ?`, name, old);
+      renameInCaptured(db, old, name);
+      if (getSetting(db, "last-account").toLowerCase() === old.toLowerCase()) setSetting(db, "last-account", name);
       db.run(`DELETE FROM account_prefs WHERE account = ?`, old);
       setAccountHidden(db, name, hidden);
     }

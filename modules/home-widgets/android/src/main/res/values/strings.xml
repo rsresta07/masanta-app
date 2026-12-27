@@ -7,7 +7,7 @@
   <string name="masanta_widget_goal">Goal</string>
   <string name="masanta_widget_goal_about">How far a goal is</string>
   <string name="masanta_widget_qr">My QR</string>
-  <string name="masanta_widget_qr_about">Your QR codes, to be paid. Swipe up or down for the next one</string>
+  <string name="masanta_widget_qr_about">Your QR codes, to be paid. The arrows show the next one</string>
   <string name="masanta_spending">Spending</string>
   <string name="masanta_income">Income</string>
   <string name="masanta_goal">To a goal</string>

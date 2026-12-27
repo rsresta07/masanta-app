@@ -7,12 +7,11 @@
   android:clipToOutline="true"
   android:orientation="vertical"
   android:padding="8dp">
-  <StackView
-    android:id="@+id/cards"
+  <include
+    layout="@layout/masanta_qr_card"
     android:layout_width="match_parent"
     android:layout_height="0dp"
-    android:layout_weight="1"
-    android:loopViews="true" />
+    android:layout_weight="1" />
   <TextView
     android:id="@+id/empty"
     android:layout_width="match_parent"
@@ -22,7 +21,8 @@
     android:padding="8dp"
     android:text="@string/masanta_no_qr"
     android:textColor="@color/masanta_muted_text"
-    android:textSize="13sp" />
+    android:textSize="13sp"
+    android:visibility="gone" />
   <LinearLayout
     android:id="@+id/arrows"
     android:layout_width="match_parent"

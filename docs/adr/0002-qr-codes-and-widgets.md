@@ -1,6 +1,6 @@
 # ADR-0002: QR codes of accounts, and home screen widgets
 
-**Status:** Accepted. Built. Not tried on a phone yet.
+**Status:** Accepted. Built. My QR changed on 2026-12-27, after the first try on a phone.
 **Date:** 2026-12-26
 **Decider:** the owner
 **Applies to:** the phone app only
@@ -23,7 +23,7 @@ What the design has to respect:
 | Reading a QR | ZXing core, on the phone | Google's ML Kit: several MB, or a download |
 | Widgets | Our own Kotlin module with Android's own views | A widget library: one more large dependency |
 | What a widget knows | Finished texts the app hands over | Reading the database: the rules for amounts would exist twice |
-| Swiping between codes | Android's `StackView`, up and down, with arrows | Sideways: Android does not allow it in a widget |
+| Changing between codes | One code at a time, with arrows | Android's `StackView`, which can be swiped: on a real phone it made the codes tiny and showed two at once |
 
 ## Consequences
 

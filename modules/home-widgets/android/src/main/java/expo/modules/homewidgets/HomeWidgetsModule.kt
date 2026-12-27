@@ -5,7 +5,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
 import android.os.Build
-import android.view.WindowManager
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -35,15 +34,5 @@ class HomeWidgetsModule : Module() {
     }
 
     AsyncFunction("qrPicture") { dots: String, name: String -> QrPictures.save(context, dots, name).toString() }
-
-    Function("bright") { on: Boolean ->
-      val activity = appContext.currentActivity
-      activity?.runOnUiThread {
-        activity.window.attributes = activity.window.attributes.apply {
-          screenBrightness = if (on) 1f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-        }
-      }
-      Unit
-    }
   }
 }

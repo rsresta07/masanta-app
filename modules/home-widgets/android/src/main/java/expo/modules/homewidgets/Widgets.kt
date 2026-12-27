@@ -93,25 +93,32 @@ class GoalWidget : MasantaWidget() {
     figure(context, id, store.goal(), R.string.masanta_widget_goal, if (store.known) R.string.masanta_no_goal else R.string.masanta_open, page(context, "goals"))
 }
 
-/** The QR codes as a stack of cards. A swipe up or down, or an arrow, shows the next one. */
+/**
+ * One QR code, as large as the widget allows. The arrows show the next one. Not a StackView: that shrinks each card
+ * and shows two codes at once, so a scanner may read the wrong one.
+ */
 class QrWidget : MasantaWidget() {
-  override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-    super.onUpdate(context, manager, ids)
-    manager.notifyAppWidgetViewDataChanged(ids, R.id.cards)
-  }
-
   override fun draw(context: Context, store: WidgetStore, id: Int) = RemoteViews(context.packageName, R.layout.masanta_qrs).apply {
-    // Android tells the lists of two widgets apart by the address alone.
-    setRemoteAdapter(R.id.cards, Intent(context, QrCards::class.java).setData(Uri.parse("masanta-widget://qr/$id")))
-    setEmptyView(R.id.cards, R.id.empty)
-    setOnClickPendingIntent(R.id.empty, page(context, "accounts"))
-    // Each card adds its own name to this one, so it has to be changeable. It names our own screen, so nothing else can get it.
-    val large = Intent(context, QrActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-    val changeable = if (android.os.Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
-    setPendingIntentTemplate(R.id.cards, PendingIntent.getActivity(context, 0, large, PendingIntent.FLAG_UPDATE_CURRENT or changeable))
+    val code = store.shown(id)
+    show(R.id.card, code != null)
+    show(R.id.empty, code == null)
     show(R.id.arrows, store.codes().size > 1)
+    setOnClickPendingIntent(R.id.empty, page(context, "accounts"))
     setOnClickPendingIntent(R.id.previous, turn(context, PREVIOUS, id))
     setOnClickPendingIntent(R.id.next, turn(context, NEXT, id))
+    if (code == null) return@apply
+    setImageViewBitmap(R.id.code, QrPictures.draw(code.dots, 480))
+    setContentDescription(R.id.code, "QR ${code.name}")
+    setTextViewText(R.id.name, code.name)
+    setOnClickPendingIntent(R.id.card, large(context, code.name, id))
+  }
+
+  /** The code over the whole screen. Each widget has its own number, or two of them would open the same code. */
+  private fun large(context: Context, name: String, id: Int): PendingIntent {
+    val intent = Intent(context, QrActivity::class.java)
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+      .putExtra(QrActivity.NAME, name)
+    return PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
   }
 
   private fun turn(context: Context, action: String, id: Int): PendingIntent {
@@ -120,13 +127,14 @@ class QrWidget : MasantaWidget() {
   }
 
   override fun onReceive(context: Context, intent: Intent) {
-    val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
     if (intent.action != NEXT && intent.action != PREVIOUS) return super.onReceive(context, intent)
+    val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
     if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return
-    val views = RemoteViews(context.packageName, R.layout.masanta_qrs)
-    if (intent.action == NEXT) views.showNext(R.id.cards) else views.showPrevious(R.id.cards)
-    AppWidgetManager.getInstance(context)?.partiallyUpdateAppWidget(id, views)
+    WidgetStore(context).turn(id, if (intent.action == NEXT) 1 else -1)
+    AppWidgetManager.getInstance(context)?.let { onUpdate(context, it, intArrayOf(id)) }
   }
+
+  override fun onDeleted(context: Context, ids: IntArray) = WidgetStore(context).forget(ids)
 
   private companion object {
     const val NEXT = "expo.modules.homewidgets.NEXT"

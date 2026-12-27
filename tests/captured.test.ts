@@ -3,13 +3,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { pickCurrentMonth } from "../src/core/types";
 import { exportBackup, parseBackup, restoreBackup } from "../src/data/backup";
-import { addAsMove, addChecked, addSource, asEntry, dismiss, forgetCaptured, isClear, setSpendingSource, spendingSource, storePayments, toCheck, undoDismiss, waitForBills, whatWasSeen } from "../src/data/captured";
+import { updateAccount } from "../src/data/accounts";
+import { addAsMove, addChecked, addSource, asEntry, captureSources, dismiss, forgetCaptured, isClear, setSpendingSource, spendingSource, storePayments, toCheck, undoDismiss, waitForBills, whatWasSeen } from "../src/data/captured";
 import { isAutoOn } from "../src/data/cashewSync";
 import type { Db } from "../src/data/db";
 import { addEntries, listEntries } from "../src/data/entries";
 import { ensureMonths, loadMonths, updateMonth } from "../src/data/months";
 import { addRule, deleteRule, loadRules } from "../src/data/recurring";
 import { addDue, addRepeating } from "../src/data/repeats";
+import { getSetting, setSetting } from "../src/data/schema";
 import { freshDb } from "./nodeDb";
 
 const NOW = new Date(2026, 9, 30, 12); // 13 Kartik 2083, which ends on 16 November
@@ -167,4 +169,19 @@ test("payments stay out of the backup, survive restoring one, and go when all is
   assert.equal(toCheck(db).length, 2);
   forgetCaptured(db);
   assert.deepEqual([toCheck(db).length, spendingSource(db)], [0, "self"]);
+});
+
+test("renaming an account reaches its sender, the payments that wait and the entry form", () => {
+  const db = ready();
+  storePayments(db, [bank("Rs. 300 paid to Himal Mart", at(10, 30))], at(10, 30));
+  setSetting(db, "last-account", "Bank");
+  updateAccount(db, "Bank", { account: "Salary bank", amount: 5000, savings: false, inStart: true }, NOW);
+  assert.deepEqual(captureSources(db).map((s) => s.account), ["Salary bank", "Wallet"]);
+  assert.equal(getSetting(db, "last-account"), "Salary bank");
+  const [t] = toCheck(db);
+  assert.equal(t.account, "Salary bank");
+  addChecked(db, t, [{ ...asEntry(t), category: "Food", bucket: "Fundamentals" }], {});
+  assert.equal(balance(db, "Salary bank"), 4700);
+  storePayments(db, [bank("Rs. 80 paid to Himal Mart", at(10, 31))], at(10, 31));
+  assert.equal(toCheck(db)[0].account, "Salary bank", "later payments too");
 });

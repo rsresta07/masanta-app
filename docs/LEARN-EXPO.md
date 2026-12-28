@@ -50,7 +50,11 @@ masanta-app/
     ├── core/           The maths: calendars and the forecast
     ├── lib/            Small helpers: formatting money, currencies
     ├── files.ts        Picking and sharing files
-    └── cashewFolder.ts Finding new Cashew exports in Downloads
+    ├── cashewFolder.ts Finding new Cashew exports in Downloads
+    ├── capture.ts      Taking over payments read from notifications
+    ├── notices.ts      Planning reminders
+    ├── lock.ts         The app lock
+    └── widgets.ts      Handing the home screen widgets what they show
 ```
 
 `node_modules/` and `.expo/` are made for you. So is `android/`, which appears when you build the real app. Never edit it: it is made again from `app.json`.
@@ -188,6 +192,8 @@ npx expo install expo-haptics
 | `expo-file-system` | Choosing and reading the Cashew file | `src/files.ts` |
 | `expo-sharing` | Sending the backup file | `src/files.ts` |
 | `expo-haptics` | The short vibration after saving | `src/app/entry.tsx` |
+| `expo-local-authentication` | Fingerprint, face or PIN for the lock | `src/lock.ts` |
+| `expo-notifications` | Reminders | `src/notices.ts` |
 
 Expo Go contains a fixed set of these. A package outside that set needs your own build of the app, so check its docs for "Included in Expo Go".
 
@@ -203,6 +209,8 @@ Android asks for a special permission before an app may read files another app s
 | `index.ts` | Lets our TypeScript call it |
 
 `src/cashewFolder.ts` uses it like any other import. In Expo Go it is `null`, because Expo Go was built without our Kotlin.
+
+Two more work the same way: `modules/payment-capture/` reads payment notifications, and `modules/home-widgets/` draws the widgets and reads QR codes.
 
 ### Expo Go and the installed app
 

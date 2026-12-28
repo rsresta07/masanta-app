@@ -1,6 +1,6 @@
 # ADR-0001: App lock, payment capture and notifications
 
-**Status:** Accepted. Built. The wordings are made up until real messages are collected (step 3), and nothing was tried on a phone yet.
+**Status:** Accepted. Built. The wordings are made up until real messages are collected (step 3). Not every part was tried on a phone yet (step 8).
 **Date:** 2026-12-26
 **Decider:** the owner
 **Applies to:** the phone app only
@@ -106,7 +106,7 @@ The same groups as the web, each with its own switch:
 | Bills | Two days before, and on the day |
 | Budget and limits | At 80% and 100%, once each per month |
 | Nothing added | After 3 days and after 7, in the evening |
-| End of the month | The last two days of the Nepali month |
+| End of the month | The last two days of the month, [Nepali or English](../months.md) |
 | Backup | A month after the last one |
 
 - The plan is made again at each start and after changes: cancel all, then schedule the next 30 days.

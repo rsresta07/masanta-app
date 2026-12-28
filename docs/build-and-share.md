@@ -58,7 +58,12 @@ It needs JDK 17 and the Android SDK.
 2. `npm run typecheck && npm run lint && npm test && npx expo-doctor`
 3. `npm run apk`
 4. Install it over the old version on your own phone. The data must still be there.
-5. On GitHub: Releases, Draft a new release, a tag such as `v1.1.0`, attach the APK.
+5. Push the code to `main`.
+6. On GitHub: Releases, Draft a new release, a tag that matches the version, such as `v1.2.0`. Attach `dist/masanta.apk`, and say what is new, how to update and what is known not to work.
+
+People find the newest one at [releases/latest](https://github.com/rsresta07/masanta-app/releases/latest). The app does not look for new versions itself.
+
+Two builds with the same version can't be told apart on a phone. Raise it for a build that goes to someone else, however small the change.
 
 ---
 
@@ -71,6 +76,7 @@ It needs JDK 17 and the Android SDK.
 
 ## 6. Current Scope & Limitations
 
+- The APK is for 64-bit ARM phones (`arm64-v8a`) with Android 7 or newer.
 - Not in any app store. People get new versions by downloading them.
 - Not built for iPhone: that needs a paid Apple Developer account. Expo Go works there.
 - The browser version (`npm run web`) is only for looking at the layout.

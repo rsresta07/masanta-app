@@ -19,7 +19,14 @@ This is the phone app, made with Expo and React Native. It works offline, with n
 
 New to Expo? Start with [docs/LEARN-EXPO.md](docs/LEARN-EXPO.md).
 
-## Run it on your phone
+## Install it (Android)
+
+1. On your phone, open the [latest release](https://github.com/rsresta07/masanta-app/releases/latest), download `masanta.apk` and open it.
+2. Android asks whether your browser may install apps. Allow it.
+
+It needs Android 7 or newer on a 64-bit phone. **To update**, open the newer APK and press Update. Don't remove the old app first: that deletes your data.
+
+## Run the code on your phone
 
 1. Install **Expo Go**: from the App Store on an iPhone, or from [expo.dev/go](https://expo.dev/go) on Android (choose SDK 58).
 2. Connect the phone and this computer to the same Wi-Fi.
@@ -101,7 +108,7 @@ Before pushing: `npm run typecheck && npm run lint && npm test && npx expo-docto
 
 How to write these: [DOCS.md](./DOCS.md). Look and feel: [DESIGN.md](./DESIGN.md). Rules for changing the code: [AGENTS.md](./AGENTS.md).
 
-## Install it as a real app (Android)
+## Build the app yourself (Android)
 
 The installed app opens without the computer and can bring in new Cashew exports, or read payment notifications, by itself.
 
@@ -122,7 +129,7 @@ This makes `dist/masanta.apk`. The first time takes a while; later ones are quic
 1. **Once, ever:** `npm run signing-key`. It makes your private key in `~/.budget-predictor-signing`. Copy that folder to a safe place and never share it. Phones only accept updates signed with the same key, so if it is lost, everyone has to remove the app and its data to get a newer one.
 2. For every version you share, raise `version` and `versionCode` in `app.json`.
 3. `npm run apk`. It uses your key by itself.
-4. On GitHub: Releases, Draft a new release, a tag such as `v1.1.0`, and attach `dist/masanta.apk`. Share the link of the release.
+4. On GitHub: Releases, Draft a new release, a tag that matches the version, such as `v1.2.0`, and attach `dist/masanta.apk`. Share the link of the release.
 
 Only once: the app was called Budget Predictor before, and phones see Masanta as a new app. So save a backup in the old one, install Masanta, restore the backup, and only then remove the old one.
 

@@ -56,6 +56,18 @@ test("Nepali months follow each other without gaps", () => {
   assert.ok(Number.isNaN(toDay("2026-02-30")));
 });
 
+test("a new app has no accounts until the person adds one, and later months keep only those", () => {
+  const db = freshDb();
+  ensureMonths(db, NOW);
+  assert.deepEqual(month(db).accounts, []);
+  const later = (days: number) => new Date(NOW.getTime() + days * 86_400_000);
+  ensureMonths(db, later(35));
+  assert.deepEqual(loadMonths(db, later(35))[0].accounts, []);
+  addAccount(db, { account: "Bank", amount: 500, currency: "NPR", savings: false, inStart: true }, later(35));
+  ensureMonths(db, later(70));
+  assert.deepEqual(loadMonths(db, later(70))[0].accounts.map((a) => [a.account, a.amount]), [["Bank", 500]]);
+});
+
 test("an entry changes the month and the account, and deleting it changes them back", () => {
   const db = ready();
   const before = totals(db);

@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { ScrollView, View } from "react-native";
-import { Button, Txt } from "@/components/ui";
+import { Button, Card, Txt } from "@/components/ui";
 import type { AccountBalance } from "@/core/types";
 import { formatMoney, heldIn, totalInNPR, type Rates } from "@/lib/currency";
 import { formatNPR } from "@/lib/format";
@@ -13,6 +13,14 @@ export function Accounts({ accounts, rates }: { accounts: AccountBalance[]; rate
   const shown = accounts.filter((a) => !a.hidden).sort((a, b) => Number(!!a.savings) - Number(!!b.savings) || Number(heldIn(b) !== 0) - Number(heldIn(a) !== 0));
   const spend = accounts.filter((a) => !a.savings);
   const { total, missing } = totalInNPR(spend, rates);
+  if (!accounts.length) {
+    return (
+      <Card title="Accounts">
+        <Txt color="mutedText">No accounts yet. Add your bank, your wallet or your cash.</Txt>
+        <Button small variant="secondary" title="Add an account" onPress={() => router.push("/accounts")} />
+      </Card>
+    );
+  }
   const tile = { borderRadius: 20, padding: space.lg, gap: 2 };
   return (
     <View style={{ gap: space.md }}>

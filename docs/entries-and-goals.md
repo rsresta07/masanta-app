@@ -34,6 +34,7 @@ An entry can also be typed as one line, such as `coffee 150 #fun esewa`, and kep
 
 **Accounts**
 
+- There are none at first. The person adds them, or a Cashew import or a backup brings them.
 - *Saving* makes it a savings account: it stays out of what you can spend.
 - A new name reaches everything that uses the account: entries, goals, its [QR code](./home-widgets.md) and [payment capture](./payment-capture.md).
 - *Show it on Home* off only hides it from the row on Home. It still counts, and can be picked everywhere.

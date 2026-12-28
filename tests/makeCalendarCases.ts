@@ -35,6 +35,8 @@ function makeCase(run: number) {
   let day = today - between(20, 110);
   const start = at(day);
   ensureMonths(db, start);
+  const first = loadMonths(db, start)[0];
+  updateMonth(db, first.id, { ...first, accounts: ["Cash", "eSewa", "LSL", "PCBL", "Khalti", "GFIL"].map((account) => ({ account, amount: 0, currency: "NPR" })) });
   saveGoal(db, { name: "Laptop", target_amount: 90_000, collected_total: 2000, type: "Need", remarks: "", target_date: "" }, start);
   saveDebt(db, { name: "Card", balance: 700, apr: 10, min_payment: 50 }, start);
   addRule(db, { kind: "expense", name: "Rent", bucket: "Fundamentals", amount: 9000, frequency: "monthly", due_day: between(1, 32), due_month: 0 }, start);

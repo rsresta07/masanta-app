@@ -13,7 +13,6 @@ import { applyRecurring } from "./recurring";
 import { getSetting, isCaptureOn } from "./schema";
 
 const MAX_BACKFILL = 24;
-const DEFAULT_ACCOUNTS = ["Cash", "eSewa", "LSL", "PCBL", "Khalti", "GFIL"];
 
 export const currentMonth = (now: Date) => monthOfDay(localDay(now));
 export const monthStart = (m: number) => toISO(monthRange(m)[0]);
@@ -92,9 +91,6 @@ function insertMonth(db: Db, m: number, follows = false): number {
     follows ? "cashew" : "",
   );
   if (prev) db.run(`INSERT INTO month_accounts (month_id, account, amount, currency) SELECT ?, account, amount, currency FROM month_accounts WHERE month_id = ?`, id, prev.id);
-  if (!db.get(`SELECT 1 FROM month_accounts WHERE month_id = ?`, id)) {
-    for (const a of DEFAULT_ACCOUNTS) db.run(`INSERT INTO month_accounts (month_id, account) VALUES (?, ?)`, id, a);
-  }
   // While payments are captured, a bill waits to be checked on its day instead: `data/captured.ts`.
   if (!follows && !isCaptureOn(db)) applyRecurring(db, id, m);
   return id;

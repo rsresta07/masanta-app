@@ -110,6 +110,7 @@ function EntryForm({ entry, payment, first = "expense" }: { entry: Entry | null;
   const currency = kind === "transfer" ? normaliseCurrency(accounts.find((a) => a.account === account)?.currency) : "NPR";
 
   const save = () => {
+    if (kind === "transfer" && !entry && accounts.length < 2) return setError("Add at least two accounts first, under More, Accounts.");
     const value = parseAmount(amount);
     const input: EntryInput = { kind, category, name, amount: back ? -value : value, date, account, to_account: type === "saving" ? keep : to, bucket: type === "saving" ? SAVINGS_BUCKET : bucket, note, goal: type === "transfer" || type === "saving" ? "" : goal };
     const problem = change((db) => {

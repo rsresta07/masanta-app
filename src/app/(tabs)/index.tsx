@@ -37,6 +37,7 @@ export default function Home() {
           <Button title="Import from Cashew" icon={FileUp} onPress={() => router.push("/import")} />
           <Button title="Add spending or income" icon={Plus} variant="secondary" onPress={() => router.push("/entry")} />
         </Card>
+        <Accounts accounts={month.accounts} rates={rates} />
         <PlannedCosts plans={planned} month={month} />
       </Screen>
     );

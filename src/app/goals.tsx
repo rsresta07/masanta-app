@@ -101,7 +101,7 @@ export default function Goals() {
   );
 }
 
-/** "Came from LSL (NPR 500)", and how much has no account written down. */
+/** "Came from Bank (NPR 500)", and how much has no account written down. */
 function Sources({ list }: { list: Goal["sources"] }) {
   const known = list.filter((p) => p.account);
   const unknown = list.find((p) => !p.account);

@@ -57,7 +57,6 @@ The picture itself is not kept. The dots take 2 to 4 KB and stay sharp at any si
 
 ## 4. Current Scope & Limitations
 
-- **Known problem:** on one phone My QR says "No QR here yet" although a code is switched on for it. The cause is not known. On an emulator with Android 12 the same APK shows the code, also after an update and a restart.
 - Quick add, This month and Goal are not tried on a phone yet.
 - One QR per account, and the same goal in every Goal widget.
 - Widgets change when the app is opened or something is changed in it.

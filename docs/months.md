@@ -1,6 +1,6 @@
 # Nepali or English Months (Phone app)
 
-A budget month can be a Nepali month (Poush 2083) or an English one (December 2026). The choice is in Settings, under Nepali or English months. Nepali is the default.
+A budget month can be a Nepali month (Poush 2083) or an English one (December 2026). The choice is in Settings, under Months. Nepali is the default.
 
 ---
 
@@ -27,7 +27,7 @@ A budget month can be a Nepali month (Poush 2083) or an English one (December 20
 
 ## 3. Changing it
 
-1. The app asks first, and keeps a safety copy. *Undo the last big change* in Settings brings it back.
+1. The app asks first, and keeps a safety copy. *Undo the last big change* in Settings, Backup, brings it back.
 2. An entry goes to the month of its date.
 3. Amounts without a date move with their month: a bill added for a whole month, a total typed by hand, a balance corrected by hand. This month becomes this month, the one before it the one before. So no month gets two rents.
 4. A category that would fall below zero, because money came back in the next month, is evened out with the nearest months.

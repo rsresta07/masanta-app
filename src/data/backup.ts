@@ -4,12 +4,13 @@
  */
 import { calendar, isDate, localDay, localISO, parseLabel, toDay, type Calendar } from "../core/bs";
 import { clean, round2 } from "../core/num";
-import type { AccountBalance, BudgetMonth, CategoryExpense, Debt, EntryKind, Frequency, IncomeItem } from "../core/types";
+import type { AccountBalance, BudgetMonth, CategoryExpense, Debt, EntryKind, Frequency, IncomeItem, RepeatUnit } from "../core/types";
 import { normaliseCurrency } from "../lib/currency";
 import { qrSize } from "../lib/qr";
 import { accountPrefs, setAccountHidden, setAccountSavings } from "./accounts";
 import { cashewMemory, restoreCashewMemory, type CashewMemory } from "./cashewMemory";
 import { UserError, type Db } from "./db";
+import { isTime } from "./entries";
 import { loadMonths, validBucket } from "./months";
 import { listQrs, saveQr, setQrInWidget, type AccountQr } from "./qrs";
 import { checkRule, loadRules } from "./recurring";
@@ -25,6 +26,8 @@ interface EntryDoc {
   /** Which Cashew entry it is, so a later import knows it. */
   external_id?: string;
   goal?: string;
+  /** HH:MM, when known. */
+  time?: string;
   id: string; kind: EntryKind; amount: number; description: string; date: string; category_name: string; account: string; to_account: string; note: string; bucket: string; linked: boolean;
 }
 export interface BackupDoc {
@@ -35,7 +38,7 @@ export interface BackupDoc {
   transactions: EntryDoc[];
   categories: { name: string; icon: string; color: string; bucket: string }[];
   savings: { name: string; type: string; target_amount: number; collected_total: number; remarks: string; target_date?: string }[];
-  recurring: { kind: "expense" | "income"; name: string; bucket: string; amount: number; frequency: Frequency; due_day: number; due_month: number; category?: string; account?: string; note?: string; last_day?: string }[];
+  recurring: { kind: "expense" | "income"; name: string; bucket: string; amount: number; frequency: Frequency; due_day: number; due_month: number; every?: number; unit?: RepeatUnit | ""; starts_on?: string; category?: string; account?: string; note?: string; last_day?: string }[];
   /** `created_on` is when the limit began: unspent money carries over from that month on. */
   allowances: { category: string; amount: number; rollover: boolean; created_on?: string }[];
   tags: { tag: string; amount: number; category: string; note: string; date: string }[];
@@ -58,8 +61,8 @@ export interface BackupDoc {
 export function exportBackup(db: Db, now: Date): BackupDoc {
   const fromCashew = new Set(db.all<{ id: number }>(`SELECT id FROM months WHERE source = 'cashew'`).map((m) => m.id));
   const entries = db
-    .all<Omit<EntryDoc, "id" | "linked" | "external_id"> & { id: number; linked: number; external_id: string | null }>(`SELECT id, kind, amount, name AS description, date, category AS category_name, account, to_account, note, bucket, linked, external_id, goal FROM entries ORDER BY date, id`)
-    .map(({ external_id, goal, ...e }) => ({ ...e, ...(goal ? { goal } : {}), id: String(e.id), linked: !!e.linked, ...(external_id ? { external_id } : {}) }));
+    .all<Omit<EntryDoc, "id" | "linked" | "external_id"> & { id: number; linked: number; external_id: string | null }>(`SELECT id, kind, amount, name AS description, date, time, category AS category_name, account, to_account, note, bucket, linked, external_id, goal FROM entries ORDER BY date, id`)
+    .map(({ external_id, goal, time, ...e }) => ({ ...e, ...(time ? { time } : {}), ...(goal ? { goal } : {}), id: String(e.id), linked: !!e.linked, ...(external_id ? { external_id } : {}) }));
   const isLoan = (e: { kind: string }) => e.kind === "lent" || e.kind === "borrowed";
   return {
     exported_at: now.toISOString(),
@@ -76,7 +79,7 @@ export function exportBackup(db: Db, now: Date): BackupDoc {
     loans: entries.filter(isLoan),
     categories: db.all(`SELECT name, icon, color, bucket FROM categories ORDER BY name`),
     savings: db.all(`SELECT name, type, target_amount, collected_total, remarks, target_date FROM goals ORDER BY name`),
-    recurring: loadRules(db).map(({ id: _id, ...r }) => r),
+    recurring: loadRules(db).map(({ id: _id, every, unit, starts_on, ...r }) => (r.frequency === "custom" ? { ...r, every, unit, starts_on } : r)),
     allowances: db.all<{ category: string; amount: number; rollover: number; created_on: string }>(`SELECT category, amount, rollover, created_on FROM allowances ORDER BY category`).map((a) => ({ ...a, rollover: !!a.rollover })),
     tags: db.all(`SELECT tag, amount, category, note, date FROM tags ORDER BY date, id`),
     debts: db.all<Debt>(`SELECT id, name, balance, apr, min_payment FROM debts ORDER BY name`).map(({ id, ...d }) => ({
@@ -99,6 +102,13 @@ const WORTH_KEEPING = 20; // entries
 export function backupDue(db: Db, now: Date): boolean {
   const day = backupDay(db, now);
   return day !== null && day <= localDay(now);
+}
+
+/** Whether Home warns about it: only on the first day it sees that a backup is due, then a month later again. */
+export function backupWarning(db: Db, now: Date): boolean {
+  const shown = getSetting(db, "backup-shown");
+  const days = shown ? localDay(now) - toDay(shown) : 0;
+  return backupDue(db, now) && (days <= 0 || days >= REMIND_AFTER);
 }
 
 /** The day the next backup is due, which may be past. Null when there is nothing to remind about. */
@@ -171,9 +181,9 @@ export function restoreBackup(db: Db, doc: BackupDoc, now: Date) {
     for (const g of doc.goal_moves ?? []) if (clean(g.name) && isDate(g.month_start)) db.run(`INSERT INTO goal_moves (name, month_start, delta, kind) VALUES (?, ?, ?, ?)`, clean(g.name), g.month_start, num(g.delta), g.kind ?? "");
     for (const r of doc.recurring) {
       try {
-        const it = checkRule({ kind: r.kind, name: r.name, bucket: r.bucket, amount: r.amount, frequency: r.frequency || "monthly", due_day: r.due_day, due_month: r.due_month });
-        db.run(`INSERT OR IGNORE INTO recurring (kind, name, bucket, amount, frequency, due_day, due_month, category, account, note, last_day) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          it.kind, it.name, it.bucket, it.amount, it.frequency, it.due_day, it.due_month, clean(r.category), clean(r.account), r.note ?? "", isDate(r.last_day ?? "") ? r.last_day! : "");
+        const it = checkRule({ kind: r.kind, name: r.name, bucket: r.bucket, amount: r.amount, frequency: r.frequency || "monthly", due_day: r.due_day, due_month: r.due_month, every: r.every, unit: r.unit, starts_on: r.starts_on });
+        db.run(`INSERT OR IGNORE INTO recurring (kind, name, bucket, amount, frequency, due_day, due_month, every, unit, starts_on, category, account, note, last_day) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          it.kind, it.name, it.bucket, it.amount, it.frequency, it.due_day, it.due_month, it.every, it.unit, it.starts_on, clean(r.category), clean(r.account), r.note ?? "", isDate(r.last_day ?? "") ? r.last_day! : "");
       } catch (e) {
         if (!(e instanceof UserError)) throw e;
         skipped++;
@@ -202,8 +212,8 @@ export function restoreBackup(db: Db, doc: BackupDoc, now: Date) {
       const external = typeof e.external_id === "string" && e.external_id && !seen.has(e.external_id) ? e.external_id : null;
       if (external) seen.add(external);
       const { id } = db.run(
-        `INSERT INTO entries (kind, category, name, amount, date, account, to_account, bucket, note, linked, external_id, goal) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        kind, clean(e.category_name), clean(e.description), num(e.amount), e.date, clean(e.account), clean(e.to_account), e.bucket ?? "", e.note ?? "", e.linked ? 1 : 0, external, clean(e.goal),
+        `INSERT INTO entries (kind, category, name, amount, date, account, to_account, bucket, note, linked, external_id, goal, time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        kind, clean(e.category_name), clean(e.description), num(e.amount), e.date, clean(e.account), clean(e.to_account), e.bucket ?? "", e.note ?? "", e.linked ? 1 : 0, external, clean(e.goal), isTime(e.time) ? e.time : "",
       );
       newId.set(String(e.id), id);
       entries++;

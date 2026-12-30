@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { canCapture } from "@/capture";
 import { canFindExports, mayReadDownloads, updateFromExports } from "@/cashewFolder";
-import { Button, Card, Chips, confirm, Problem, Sheet, Txt } from "@/components/ui";
+import { Button, Chips, confirm, Problem, Sheet, Txt } from "@/components/ui";
 import { setSpendingSource, spendingSource, type SpendingSource } from "@/data/captured";
 import { chosenParts } from "@/data/cashewSync";
 import { getDb } from "@/data/phoneDb";
@@ -11,7 +11,7 @@ import { getSetting } from "@/data/schema";
 import { change, refresh, useData } from "@/store";
 import { CaptureSetup } from "./CaptureSetup";
 
-const SOURCES: { value: SpendingSource; label: string }[] = [
+export const SOURCES: { value: SpendingSource; label: string }[] = [
   { value: "self", label: "I add it myself" },
   { value: "cashew", label: "From Cashew" },
   { value: "capture", label: "From payment notifications" },
@@ -51,7 +51,8 @@ export function SourceCard() {
     });
   };
   return (
-    <Card title="How do you add your spending?" note={NOTE[source]}>
+    <>
+      <Txt color="mutedText">{NOTE[source]}</Txt>
       <Chips wrap options={SOURCES} value={source} onChange={pick} />
       <Problem text={error} />
       <Txt kind="small" color="mutedText">You can always add an entry yourself as well.</Txt>
@@ -59,7 +60,7 @@ export function SourceCard() {
       <Sheet open={moving} onClose={() => setMoving(false)} title="Switching from Cashew">
         <Moving onDone={() => setMoving(false)} />
       </Sheet>
-    </Card>
+    </>
   );
 }
 

@@ -7,12 +7,15 @@ import { clean, round2 } from "../core/num";
 import { SAVINGS } from "../core/predict";
 import type { Entry, EntryInput, Loan } from "../core/types";
 import { BASE_CURRENCY, convert, type Rates } from "../lib/currency";
+import type { UsedTitle } from "../lib/titles";
 import { UserError, type Db } from "./db";
 import { settleGoal, shiftGoal } from "./goals";
 import { validBucket } from "./months";
 import { keepTypedIncome } from "./recurring";
 
 const MAX = 1e9;
+
+export const isTime = (t: unknown): t is string => typeof t === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 
 /** Returns a tidy entry, or throws what is wrong with it. */
 export function checkEntry(input: EntryInput): EntryInput {
@@ -23,6 +26,7 @@ export function checkEntry(input: EntryInput): EntryInput {
   const back = (e.kind === "expense" || loan) && e.amount < 0; // money back lowers the category, or the loan
   if (!(e.amount > 0 || back) || Math.abs(e.amount) > MAX) throw new UserError("Enter an amount greater than 0.");
   if (!isDate(e.date)) throw new UserError("Pick a valid date.");
+  if (e.time && !isTime(e.time)) throw new UserError("Pick a valid time.");
   if (e.kind === "transfer") {
     if (!e.account || !e.to_account || e.account.toLowerCase() === e.to_account.toLowerCase()) throw new UserError("Pick two different accounts to move money between.");
     return { ...e, category: "", bucket: "", goal: "", name: e.name || "Transfer" };
@@ -100,7 +104,7 @@ function settle(db: Db, ...entries: EntryInput[]) {
   }
 }
 
-/** Only the title or note differ, so no total has to move. An entry whose goal or account is gone can then still be corrected. */
+/** Only the title, note or time differ, so no total has to move. An entry whose goal or account is gone can then still be corrected. */
 const sameMoney = (a: EntryInput, b: EntryInput) =>
   a.kind === b.kind && a.category === b.category && a.bucket === b.bucket && a.amount === b.amount && a.date === b.date && a.account === b.account && a.to_account === b.to_account && (a.goal ?? "") === (b.goal ?? "");
 
@@ -129,7 +133,7 @@ function shiftAccount(db: Db, m: { id: number; start_date: string }, account: st
     `SELECT a.id, a.month_id, a.currency FROM month_accounts a JOIN months m ON m.id = a.month_id WHERE m.start_date >= ? AND a.account = ?`,
     m.start_date, account,
   );
-  if (mustExist && !rows.some((r) => r.month_id === m.id)) throw new UserError(`There is no account called ${account} in that month. Choose another one, or No account.`);
+  if (mustExist && !rows.some((r) => r.month_id === m.id)) throw new UserError(`There is no account called ${account} in that month. Choose another one.`);
   for (const r of rows) {
     const v = convert(amount, currency, r.currency, rates);
     if (v === null) throw new UserError(`There is no exchange rate for ${account} yet. Refresh the rates in Settings while online.`);
@@ -151,7 +155,11 @@ function checkLoan(db: Db, e: EntryInput) {
   if (v < -0.004) throw new UserError(e.kind === "lent" ? `${e.name} would have given back more than you lent.` : `You would have paid ${e.name} back more than you borrowed.`);
 }
 
-const COLUMNS = `id, kind, category, name, amount, date, account, to_account, bucket, note, linked, goal`;
+/** What was given back settles the oldest loan of that person first. */
+const STILL_OPEN = `CASE WHEN linked = 1 AND kind IN ('lent', 'borrowed') AND amount > 0 THEN MAX(0, MIN(amount, (
+  SELECT ROUND(SUM(CASE WHEN o.amount < 0 OR (o.date, o.id) <= (entries.date, entries.id) THEN o.amount ELSE 0 END), 2)
+  FROM entries o WHERE o.linked = 1 AND o.kind = entries.kind AND LOWER(o.name) = LOWER(entries.name)))) ELSE 0 END AS still_open`;
+const COLUMNS = `id, kind, category, name, amount, date, time, account, to_account, bucket, note, linked, goal, ${STILL_OPEN}`;
 type Row = Omit<Entry, "linked"> & { linked: number };
 const toEntry = (r: Row): Entry => ({ ...r, linked: !!r.linked });
 
@@ -162,8 +170,8 @@ export function insertEntry(db: Db, input: EntryInput, rates: Rates): number {
   settle(db, e);
   if (e.category) db.run(`INSERT OR IGNORE INTO categories (name, bucket) VALUES (?, ?)`, e.category, e.bucket);
   const { id } = db.run(
-    `INSERT INTO entries (kind, category, name, amount, date, account, to_account, bucket, note, goal) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    e.kind, e.category, e.name, e.amount, e.date, e.account, e.to_account, e.bucket, e.note, e.goal ?? "",
+    `INSERT INTO entries (kind, category, name, amount, date, account, to_account, bucket, note, goal, time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    e.kind, e.category, e.name, e.amount, e.date, e.account, e.to_account, e.bucket, e.note, e.goal ?? "", e.time ?? "",
   );
   checkLoan(db, e);
   return id;
@@ -193,8 +201,8 @@ export function updateEntry(db: Db, id: number, input: EntryInput, rates: Rates)
     }
     if (e.category) db.run(`INSERT OR IGNORE INTO categories (name, bucket) VALUES (?, ?)`, e.category, e.bucket);
     db.run(
-      `UPDATE entries SET kind = ?, category = ?, name = ?, amount = ?, date = ?, account = ?, to_account = ?, bucket = ?, note = ?, goal = ? WHERE id = ?`,
-      e.kind, e.category, e.name, e.amount, e.date, e.account, e.to_account, e.bucket, e.note, e.goal ?? "", id,
+      `UPDATE entries SET kind = ?, category = ?, name = ?, amount = ?, date = ?, account = ?, to_account = ?, bucket = ?, note = ?, goal = ?, time = COALESCE(NULLIF(?, ''), time) WHERE id = ?`,
+      e.kind, e.category, e.name, e.amount, e.date, e.account, e.to_account, e.bucket, e.note, e.goal ?? "", e.time ?? "", id,
     );
     checkLoan(db, old);
     checkLoan(db, e);
@@ -214,9 +222,20 @@ export function deleteEntry(db: Db, id: number, rates: Rates) {
   });
 }
 
+const MAX_TITLES = 500;
+/** Titles used before, most used first, each with what it was filed under the last time. Port of `GetTitlesHandler`. */
+export const listTitles = (db: Db) =>
+  db.all<UsedTitle>(
+    `SELECT title, kind, category, bucket FROM (
+       SELECT name AS title, kind, category, bucket, date, COUNT(*) OVER same AS uses, ROW_NUMBER() OVER (same ORDER BY date DESC, id DESC) AS nth
+       FROM entries WHERE kind <> 'transfer' AND (category <> '' OR kind IN ('lent', 'borrowed')) WINDOW same AS (PARTITION BY kind, bucket = ?, LOWER(name))
+     ) WHERE nth = 1 ORDER BY uses DESC, date DESC, title LIMIT ?`,
+    SAVINGS, MAX_TITLES,
+  );
+
 /** Everything that went into or came out of a goal, newest first. */
 export const goalEntries = (db: Db, goal: string, limit: number) =>
-  db.all<Row>(`SELECT ${COLUMNS} FROM entries WHERE goal = ? OR (category = ? AND bucket = ?) ORDER BY date DESC, id DESC LIMIT ?`, goal, goal, SAVINGS, limit).map(toEntry);
+  db.all<Row>(`SELECT ${COLUMNS} FROM entries WHERE goal = ? OR (category = ? AND bucket = ?) ORDER BY date DESC, time DESC, id DESC LIMIT ?`, goal, goal, SAVINGS, limit).map(toEntry);
 
 export interface EntryFilter {
   search?: string;
@@ -246,7 +265,7 @@ export function listEntries(db: Db, f: EntryFilter): EntryList {
        COALESCE(SUM(CASE WHEN kind = 'income' THEN amount END), 0) AS income FROM entries ${where}`,
     ...args,
   )!;
-  const items = db.all<Row>(`SELECT ${COLUMNS} FROM entries ${where} ORDER BY date DESC, id DESC LIMIT ?`, ...args, f.limit).map(toEntry);
+  const items = db.all<Row>(`SELECT ${COLUMNS} FROM entries ${where} ORDER BY date DESC, time DESC, id DESC LIMIT ?`, ...args, f.limit).map(toEntry);
   return { items, ...sums };
 }
 

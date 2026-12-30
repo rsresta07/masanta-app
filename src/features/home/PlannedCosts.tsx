@@ -12,12 +12,13 @@ import { change, useWorkspace } from "@/store";
 import { BucketPicker } from "../BucketPicker";
 import { CategoryPicker } from "../CategoryPicker";
 
-/** One-time costs nobody can guess from the past: trips, tax, weddings. They count in the prediction. */
+/** One-time costs nobody can guess from the past: trips, tax, weddings. They count in the prediction. Shows nothing without any: the first one is added as Upcoming in the entry form. */
 export function PlannedCosts({ plans, month }: { plans: PlannedCost[]; month: BudgetMonth }) {
   const [adding, setAdding] = useState(false);
   const [paying, setPaying] = useState<PlannedCost | null>(null);
+  if (!plans.length) return null;
   return (
-    <Card title="Planned costs" note="Big one-time costs you know are coming: a trip, tax, a wedding." right={<Button small variant="secondary" icon={Plus} title="Add" onPress={() => setAdding(true)} />}>
+    <Card title="Planned costs" note="One-time costs that are coming. They count in the forecast." right={<Button small variant="secondary" icon={Plus} title="Add" onPress={() => setAdding(true)} />}>
       {plans.map((p) => (
         <Row key={p.id}>
           <CategoryIcon name={p.category} />

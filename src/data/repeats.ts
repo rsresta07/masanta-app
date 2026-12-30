@@ -1,6 +1,6 @@
 /** Entries that repeat: a new one is added by itself on each due day. The rules are listed under Bills and limits. */
 import { bsIndex, localDay, localISO, monthOfDay, monthRange, toDay, toISO, weekday } from "../core/bs";
-import type { EntryInput, Frequency } from "../core/types";
+import type { Custom, EntryInput, Frequency } from "../core/types";
 import type { Rates } from "../lib/currency";
 import { waitDue } from "./captured";
 import { isAutoOn } from "./cashewSync";
@@ -10,8 +10,8 @@ import { getRates } from "./rates";
 import { checkRule, dueDays, loadRules } from "./recurring";
 import { getSetting, isCaptureOn, setSetting } from "./schema";
 
-/** Saves an entry and repeats it from its own date on, by the chosen calendar. */
-export function addRepeating(db: Db, input: EntryInput, frequency: Frequency, rates: Rates) {
+/** Saves an entry and repeats it from its own date on, by the chosen calendar. `custom` is for that frequency only. */
+export function addRepeating(db: Db, input: EntryInput, frequency: Frequency, rates: Rates, custom?: Custom) {
   const e = checkEntry(input);
   if ((e.kind !== "expense" && e.kind !== "income") || e.amount < 0) throw new UserError("Only spending, income and savings can repeat.");
   if (e.goal) throw new UserError("An entry that uses a goal can't repeat. Choose Just once, or No goal.");
@@ -20,7 +20,7 @@ export function addRepeating(db: Db, input: EntryInput, frequency: Frequency, ra
   const m = monthOfDay(day);
   const it = checkRule({
     kind: e.kind, name: e.name, bucket: e.bucket, amount: e.amount, frequency,
-    due_day: frequency === "weekly" ? weekday(day) : day - monthRange(m)[0] + 1, due_month: bsIndex(m) + 1,
+    due_day: frequency === "weekly" ? weekday(day) : day - monthRange(m)[0] + 1, due_month: bsIndex(m) + 1, ...custom, starts_on: e.date,
   });
   db.tx(() => {
     if (db.get(`SELECT 1 FROM recurring WHERE kind = ? AND name = ? AND bucket = ?`, it.kind, it.name, it.bucket)) {
@@ -28,8 +28,8 @@ export function addRepeating(db: Db, input: EntryInput, frequency: Frequency, ra
     }
     insertEntry(db, e, rates);
     db.run(
-      `INSERT INTO recurring (kind, name, bucket, amount, frequency, due_day, due_month, category, account, note, last_day) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      it.kind, it.name, it.bucket, it.amount, it.frequency, it.due_day, it.due_month, e.category, e.account, e.note, e.date,
+      `INSERT INTO recurring (kind, name, bucket, amount, frequency, due_day, due_month, every, unit, starts_on, category, account, note, last_day) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      it.kind, it.name, it.bucket, it.amount, it.frequency, it.due_day, it.due_month, it.every, it.unit, it.starts_on, e.category, e.account, e.note, e.date,
     );
   });
 }

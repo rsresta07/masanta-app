@@ -6,6 +6,7 @@ import { localDay, localISO, monthOfDay, monthRange, toDay, toISO } from "../cor
 import { readPayment } from "../core/payment";
 import type { EntryInput, RecurringItem } from "../core/types";
 import type { Rates } from "../lib/currency";
+import { clockOf } from "../lib/format";
 import { UserError, type Db } from "./db";
 import { addEntries } from "./entries";
 import { dueDays, dueKey, loadRules } from "./recurring";
@@ -188,6 +189,8 @@ export interface ToCheck {
   direction: "in" | "out" | "";
   name: string;
   date: string;
+  /** When the payment came in; empty for a bill, which has only a day. */
+  time: string;
   category: string;
   bucket: string;
   account: string;
@@ -228,7 +231,7 @@ export function toCheck(db: Db): ToCheck[] {
     const usual = r.kind === "payment" && !bill && r.name ? usualCategory(db, r) : null;
     const item: ToCheck = {
       id: r.id, ids: bill ? [r.id, bill.id] : [r.id], due: r.kind === "due", from: r.kind === "due" ? "" : from(r), text: r.text, amount: r.amount, direction: r.direction,
-      name: bill?.name ?? r.name, date, category: bill?.category ?? usual?.category ?? r.category, bucket: bill?.bucket ?? usual?.bucket ?? r.bucket, account: r.account || bill?.account || "",
+      name: bill?.name ?? r.name, date, time: r.kind === "due" ? "" : clockOf(new Date(r.posted_at)), category: bill?.category ?? usual?.category ?? r.category, bucket: bill?.bucket ?? usual?.bucket ?? r.bucket, account: r.account || bill?.account || "",
       bill: bill?.name ?? "", twin: null, typed: "",
     };
     if (r.amount === null) return item;
@@ -267,7 +270,7 @@ export const isClear = (t: ToCheck) => t.amount !== null && !!t.direction && !!t
 
 /** The entry an item would become. */
 export const asEntry = (t: ToCheck): EntryInput => ({
-  kind: t.direction === "in" ? "income" : "expense", category: t.category, name: t.name, amount: t.amount ?? 0, date: t.date, account: t.account, to_account: "",
+  kind: t.direction === "in" ? "income" : "expense", category: t.category, name: t.name, amount: t.amount ?? 0, date: t.date, time: t.time, account: t.account, to_account: "",
   bucket: t.direction === "in" ? "" : t.bucket, note: "",
 });
 
@@ -289,7 +292,7 @@ export function addAsMove(db: Db, t: ToCheck, rates: Rates) {
   if (!move || t.amount === null) throw new UserError("Choose the accounts yourself, as a transfer.");
   db.tx(() => {
     settle(db, [...t.ids, ...t.twin!.ids], "added");
-    addEntries(db, [{ kind: "transfer", category: "", name: "", amount: t.amount!, date: t.date, account: move.from, to_account: move.to, bucket: "", note: "" }], rates);
+    addEntries(db, [{ kind: "transfer", category: "", name: "", amount: t.amount!, date: t.date, time: t.time, account: move.from, to_account: move.to, bucket: "", note: "" }], rates);
   });
 }
 

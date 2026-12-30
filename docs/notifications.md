@@ -25,7 +25,7 @@ features/NoticeTaps.tsx     opens the page a tapped notice is about
 | Budget and limits | At once, when an entry brings one to 80% or 100% | Budget |
 | Nothing added | 19:00, 3 and 7 days after the date of the last entry | Add, Import from Cashew or Payments to check |
 | End of the month | 19:00 on the last two days of the [month](./months.md) | Home |
-| Backup | 19:00, 30 days after the last one. Not while Cashew updates are on | Settings |
+| Backup | 19:00, 30 days after the last one. Not while Cashew updates are on | Backup |
 
 Each kind has its own switch. Bills due on the same day share one notice.
 

@@ -1,8 +1,9 @@
-/** Charts over the last months, and one month by category. */
+/** Charts over the last months, and one month by category. A month tapped in one chart is picked in all of them. */
 import { useState } from "react";
 import { View } from "react-native";
 import { BarChart } from "@/components/BarChart";
-import { Bar, Between, Card, Chips, Labeled, Screen, Select, Txt } from "@/components/ui";
+import { SlidersHorizontal } from "@/components/icons";
+import { Bar, Between, Button, Card, Chips, Labeled, PopupButton, Screen, Txt } from "@/components/ui";
 import { pickCurrentMonth } from "@/core/types";
 import { SPENDING_BUCKETS } from "@/lib/alerts";
 import { bucketLabel } from "@/lib/buckets";
@@ -19,6 +20,7 @@ export default function Insights() {
   const [picked, setPicked] = useState<number | null>(null);
   const shown = months.filter((m) => m.is_current || m.days_left === 0).slice(0, span).reverse();
   const month = months.find((m) => m.id === picked) ?? pickCurrentMonth(months);
+  const follow = { picked: shown.findIndex((m) => m.id === month?.id), onPick: (i: number) => setPicked(shown[i].id) };
   const flow = shown.map((m) => {
     const { spent, saved } = monthFigures(m);
     return { name: m.name, values: [m.total_net_income, spent, Math.max(0, saved)] };
@@ -29,15 +31,25 @@ export default function Insights() {
   const total = cats.reduce((s, e) => s + e.amount, 0);
   return (
     <Screen>
-      <Labeled label="Show the last"><Chips options={[3, 6, 12].map((n) => ({ value: n, label: `${n} months` }))} value={span} onChange={setSpan} /></Labeled>
+      <Between>
+        <Txt color="mutedText">The last {span} months</Txt>
+        <PopupButton icon={SlidersHorizontal} label="Change what the charts show" title="What the charts show">
+          {(close) => (
+            <>
+              <Labeled label="How many months?"><Chips wrap options={[3, 6, 12].map((n) => ({ value: n, label: `${n} months` }))} value={span} onChange={setSpan} /></Labeled>
+              <Labeled label="Which month?"><Chips options={months.map((m) => ({ value: m.id, label: m.name }))} value={month?.id ?? null} onChange={setPicked} /></Labeled>
+              <Button title="Done" onPress={close} />
+            </>
+          )}
+        </PopupButton>
+      </Between>
       <Card title="Money in and out" note="When spent is shorter than income, you had money over.">
-        <BarChart key={`f${span}`} rows={flow} series={["Income", "Spent", "Saved"].map((label, i) => ({ label, color: colors[i] }))} />
+        <BarChart {...follow} rows={flow} series={["Income", "Spent", "Saved"].map((label, i) => ({ label, color: colors[i] }))} />
       </Card>
       <Card title="Needs and wants" note="What you spent on. Savings are not part of it.">
-        <BarChart key={`t${span}`} stacked rows={types} series={SPENDING_BUCKETS.map((b, i) => ({ label: bucketLabel(b), color: colors[i] }))} />
+        <BarChart {...follow} stacked rows={types} series={SPENDING_BUCKETS.map((b, i) => ({ label: bucketLabel(b), color: colors[i] }))} />
       </Card>
       <Card title="Where it went" note={`${formatNPR(total)} spent in ${month?.name ?? "this month"}`}>
-        <Select label="Month" value={month?.id ?? null} options={months.map((m) => ({ value: m.id, label: m.name }))} onChange={setPicked} />
         {cats.length ? cats.map((e) => (
           <View key={e.category + e.bucket} style={{ gap: 5 }}>
             <Between>

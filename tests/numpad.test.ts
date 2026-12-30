@@ -5,7 +5,7 @@ import type { Outlook } from "@/core/types";
 import { dailyParts } from "@/lib/forecast";
 import { formatMoney } from "@/lib/currency";
 import { formatNPR } from "@/lib/format";
-import { BACK, press, readable, total } from "@/lib/numpad";
+import { BACK, cursorNear, press, pressAt, readable, shownAt, total } from "@/lib/numpad";
 
 const type = (keys: string[], signed = false) => keys.reduce((t, k) => press(t, k, signed), "");
 
@@ -56,4 +56,31 @@ test("what can be spent each day comes from the accounts and from the budget", (
   assert.equal(formatNPR(budget!.left), "NPR 7,499.50");
   assert.equal(dailyParts({ ...o, planned: 500 }, 50).accounts.left, 0, "never below 0");
   assert.equal(dailyParts({ ...o, budget: 0 }, 50).budget, null);
+});
+
+test("the cursor can be in the middle of a number or a sum", () => {
+  const at = (marked: string, key: string, signed = false) => {
+    const r = pressAt(marked.replace("|", ""), marked.indexOf("|"), key, signed);
+    return `${r.text.slice(0, r.at)}|${r.text.slice(r.at)}`;
+  };
+  const cases: [string, string, string][] = [
+    ["1|50", "2", "12|50"], ["12|50", BACK, "1|50"], ["|50", BACK, "|50"], ["|50", "1", "1|50"], ["5|", "0", "50|"],
+    ["1|2", "00", "100|2"], ["|5", "0", "|5"], ["1|05", BACK, "|5"], // no zeros in front
+    ["12|34", ".", "12.|34"], ["1|234", ".", "1|234"], ["1.|5", ".", "1.|5"], ["1.2|5", "3", "1.2|5"], ["1|.5", BACK, "0|.5"],
+    ["12|34", "+", "12+|34"], ["12|+34", "×", "12×|34"], ["12+|34", "−", "12−|34"], ["|12", "+", "|12"],
+    ["1|+2", BACK, "|2"], ["1+2|+3", BACK, "1+|3"], ["1+|2", BACK, "1|2"], ["12345|6789", "1", "12345|6789"],
+  ];
+  for (const [from, key, to] of cases) assert.equal(at(from, key), to, `${from} ${key}`);
+  assert.equal(at("|12", "−", true), "−|12");
+  assert.equal(at("|−12", "−", true), "|−12");
+});
+
+test("a tap finds its place in the number as it is shown", () => {
+  assert.equal(shownAt("1200+80", 1), 1);
+  assert.equal(shownAt("1200+80", 2), 3); // after "1,2"
+  assert.equal(shownAt("1200+80", 5), 7); // after "1,200 +"
+  assert.equal(cursorNear("1200", 0.1), 0);
+  assert.equal(cursorNear("1200", 1.1), 1);
+  assert.equal(cursorNear("1200", 2.6), 2);
+  assert.equal(cursorNear("1200", 99), 4);
 });

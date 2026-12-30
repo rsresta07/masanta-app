@@ -37,7 +37,7 @@ src/app/captured.tsx      Payments to check: add, change first, or ignore
 
 ## 3. Workflows & Edge Cases
 
-**Setting it up** (at the first start, or Settings, How do you add your spending?)
+**Setting it up** (at the first start, or Settings, Adding your spending)
 
 1. Choose **From payment notifications**. Coming from Cashew, it offers to bring in the newest export first.
 2. Give access to notifications. If Android says "Restricted setting": App info, three dots, Allow restricted settings, then try again.

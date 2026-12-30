@@ -2,7 +2,7 @@
 import { bsIndex, isDate, localDay, localISO, monthDays, monthLabel, monthOfDay, monthRange, toDay, toISO, weekday } from "../core/bs";
 import { clean, round2 } from "../core/num";
 import { SAVINGS } from "../core/predict";
-import type { Allowance, RecurringItem } from "../core/types";
+import type { Allowance, RecurringItem, RepeatUnit } from "../core/types";
 import { BUCKET_ORDER } from "../lib/buckets";
 import { UserError, type Db } from "./db";
 import { moveGoal } from "./goals";
@@ -16,8 +16,34 @@ function occursIn(it: Rule, m: number): boolean {
   return true;
 }
 
+/** The longest gap a custom rule may have. The same as `mostEvery` in the API. */
+const MOST: Record<RepeatUnit, number> = { day: 365, week: 52, month: 60, year: 10 };
+
+/** Months and years keep the day of the month of the first one; a day past the end of a month means its last day. */
+function customDays(it: Rule, from: number, to: number): number[] {
+  const first = toDay(it.starts_on ?? "");
+  const every = it.every ?? 0;
+  const out: number[] = [];
+  if (Number.isNaN(first) || every < 1 || to < first) return out;
+  const start = Math.max(from, first);
+  if (it.unit === "day" || it.unit === "week") {
+    const step = it.unit === "week" ? every * 7 : every;
+    for (let d = first + Math.ceil((start - first) / step) * step; d <= to; d += step) out.push(d);
+    return out;
+  }
+  const step = it.unit === "year" ? every * 12 : every;
+  const opens = monthOfDay(first);
+  const day = first - monthRange(opens)[0];
+  for (let m = opens + Math.floor((monthOfDay(start) - opens) / step) * step; m <= monthOfDay(to); m += step) {
+    const d = monthRange(m)[0] + Math.min(day, monthDays(m) - 1);
+    if (d >= start && d <= to) out.push(d);
+  }
+  return out;
+}
+
 /** Every due day of a rule between two days, both included. */
 export function dueDays(it: Rule, from: number, to: number): number[] {
+  if (it.frequency === "custom") return customDays(it, from, to);
   const out: number[] = [];
   if (it.frequency === "weekly") {
     for (let d = from; d <= to; d++) if (weekday(d) === it.due_day) out.push(d);
@@ -33,29 +59,39 @@ export function dueDays(it: Rule, from: number, to: number): number[] {
 
 /** What a rule comes to in a month; 0 when it is not due in it. */
 export function postingAmount(it: Rule, m: number): number {
-  if (it.frequency === "weekly") return it.amount * dueDays(it, ...monthRange(m)).length;
+  if (it.frequency === "weekly" || it.frequency === "custom") return it.amount * dueDays(it, ...monthRange(m)).length;
   return occursIn(it, m) ? it.amount : 0;
 }
 
+const PER_MONTH: Record<RepeatUnit, number> = { day: 365 / 12, week: 52 / 12, month: 1, year: 1 / 12 };
 export const monthlyCost = (it: Rule) =>
+  it.frequency === "custom" ? (it.every && it.unit ? (it.amount * PER_MONTH[it.unit]) / it.every : 0) :
   it.frequency === "weekly" ? (it.amount * 52) / 12 : it.frequency === "quarterly" ? it.amount / 3 : it.frequency === "yearly" ? it.amount / 12 : it.amount;
 
 export const nextDue = (it: Rule, now: Date): string => {
   const today = localDay(now);
-  const [d] = dueDays(it, today, today + 400);
+  const [d] = dueDays(it, today, it.frequency === "custom" ? Math.max(today, toDay(it.starts_on ?? "") || 0) + 3700 : today + 400);
   return d === undefined ? "" : toISO(d);
 };
 
 export const loadRules = (db: Db) =>
-  db.all<RecurringItem>(`SELECT id, kind, name, bucket, amount, frequency, due_day, due_month, category, account, note, last_day FROM recurring ORDER BY kind, name`);
+  db.all<RecurringItem>(`SELECT id, kind, name, bucket, amount, frequency, due_day, due_month, every, unit, starts_on, category, account, note, last_day FROM recurring ORDER BY kind, name`);
 
 /** Returns a tidy rule, or throws what is wrong with it. */
-export function checkRule(r: Rule): Rule {
-  const it = { ...r, name: clean(r.name), amount: round2(r.amount), bucket: r.kind === "income" ? "" : r.bucket };
+export function checkRule(r: Rule): Rule & Required<Pick<Rule, "every" | "unit" | "starts_on">> {
+  const it = { ...r, every: r.every ?? 0, unit: r.unit ?? "", starts_on: r.starts_on ?? "", name: clean(r.name), amount: round2(r.amount), bucket: r.kind === "income" ? "" : r.bucket };
   if (!it.name) throw new UserError("Give it a name.");
   if (!(it.amount > 0)) throw new UserError("Enter an amount greater than 0.");
   if (it.kind !== "income" && it.kind !== "expense") throw new UserError("Choose a bill or income.");
   if (it.kind === "expense" && !(BUCKET_ORDER as readonly string[]).includes(it.bucket)) throw new UserError("Choose needs, wants or savings.");
+  if (it.frequency === "custom") {
+    const most = MOST[it.unit as RepeatUnit];
+    if (!most) throw new UserError("Choose days, weeks, months or years.");
+    if (!Number.isInteger(it.every) || it.every < 1 || it.every > most) throw new UserError(`Enter a whole number from 1 to ${most} for "Every how many?".`);
+    if (!isDate(it.starts_on)) throw new UserError("Pick the first day.");
+    return { ...it, due_day: 0, due_month: 0 };
+  }
+  Object.assign(it, { every: 0, unit: "", starts_on: "" });
   if (!["weekly", "monthly", "quarterly", "yearly"].includes(it.frequency)) throw new UserError("Choose how often it repeats.");
   if (it.frequency === "weekly") {
     if (!(it.due_day >= 0 && it.due_day <= 6)) throw new UserError("Pick a weekday.");
@@ -90,7 +126,7 @@ export function addRule(db: Db, rule: Rule, now: Date) {
   const it = checkRule(rule);
   db.tx(() => {
     if (db.get(`SELECT 1 FROM recurring WHERE kind = ? AND name = ? AND bucket = ?`, it.kind, it.name, it.bucket)) throw new UserError(`${it.name} is already on the list.`);
-    db.run(`INSERT INTO recurring (kind, name, bucket, amount, frequency, due_day, due_month) VALUES (?, ?, ?, ?, ?, ?, ?)`, it.kind, it.name, it.bucket, it.amount, it.frequency, it.due_day, it.due_month);
+    db.run(`INSERT INTO recurring (kind, name, bucket, amount, frequency, due_day, due_month, every, unit, starts_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, it.kind, it.name, it.bucket, it.amount, it.frequency, it.due_day, it.due_month, it.every, it.unit, it.starts_on);
     const m = monthOfDay(localDay(now));
     const month = db.get<{ id: number }>(`SELECT id FROM months WHERE name = ?`, monthLabel(m));
     if (!month || isCaptureOn(db)) return; // then it waits to be checked on its next day

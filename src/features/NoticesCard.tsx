@@ -1,7 +1,7 @@
 /** In Settings: notifications, with a switch for each kind. */
 import { useEffect, useState } from "react";
 import { AppState, Linking, View } from "react-native";
-import { Button, Card, Problem, Toggle, Txt } from "@/components/ui";
+import { Button, Problem, Toggle, Txt } from "@/components/ui";
 import { groupOn, NOTICE_GROUPS, noticesOn, setGroup } from "@/data/notices";
 import { canNotify, mayNotify, turnNotices } from "@/notices";
 import { change, useData } from "@/store";
@@ -26,7 +26,8 @@ export function NoticesCard() {
       setAllowed(r.allowed);
     });
   return (
-    <Card title="Notifications" note="Reminders made by this phone. They never show an amount.">
+    <>
+      <Txt color="mutedText">Reminders made by this phone. They never show an amount.</Txt>
       <Toggle label="Send me notifications" value={on} onChange={turn} />
       <Problem text={error} />
       {on && !canNotify ? <Txt kind="small" color="mutedText">They only work on a phone, not in a browser.</Txt> : null}
@@ -44,6 +45,6 @@ export function NoticesCard() {
             </View>
           ))
         : null}
-    </Card>
+    </>
   );
 }

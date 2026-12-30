@@ -5,13 +5,14 @@ import { useState } from "react";
 import { View } from "react-native";
 import { DateField } from "@/components/DateField";
 import { AmountField } from "@/components/AmountField";
-import { Bar, Between, Button, Card, Chips, confirm, Fact, Field, Problem, Row, Screen, Select, Sheet, Txt } from "@/components/ui";
+import { Bar, Between, Button, Card, Chips, confirm, Fact, Field, Labeled, Problem, Row, Screen, Sheet, Txt } from "@/components/ui";
 import { pickCurrentMonth, type Goal } from "@/core/types";
 import { goalEntries } from "@/data/entries";
 import { deleteGoal, listGoals, moveGoalMoney, saveGoal } from "@/data/goals";
+import { AccountStrip } from "@/features/AccountStrip";
 import { EntryRow } from "@/features/EntryRow";
 import { bucketTargets } from "@/lib/buckets";
-import { formatMoney, totalInNPR } from "@/lib/currency";
+import { formatMoney, heldIn, totalInNPR } from "@/lib/currency";
 import { formatNPR, formatShortDate, parseAmount } from "@/lib/format";
 import { monthFigures, SAVINGS_BUCKET } from "@/lib/money";
 import { goalMoneyFrom, goalOutlook } from "@/lib/whatif";
@@ -49,7 +50,7 @@ export default function Goals() {
         </Card>
       ) : null}
       <Card title="Savings accounts" note={savingsAccounts.length ? undefined : "None yet. Pick an account you save in, and its money stops counting as money to spend."}>
-        {savingsAccounts.map((a) => <Fact key={a.account} label={a.account} value={formatMoney(a.amount, a.currency)} />)}
+        {savingsAccounts.map((a) => <Fact key={a.account} label={a.account} hint={a.in_goals ? `${formatMoney(a.in_goals, a.currency)} of it is for goals` : undefined} value={formatMoney(heldIn(a), a.currency)} />)}
         <Button small variant="secondary" title="Choose which accounts are savings" onPress={() => router.push("/accounts")} />
       </Card>
       {!goals.length ? <Card><Txt color="mutedText">No goals yet. A goal is something you save for, such as a laptop or a trip. Tap New goal to make one, then add money to it.</Txt></Card> : null}
@@ -161,10 +162,10 @@ function GoalForm({ goal, onDone }: { goal: Goal | null; onDone: () => void }) {
   );
 }
 
-/** "Nabil (holds NPR 500)" when part of the goal is there already. */
-function keptLabel(goal: Goal, account: string) {
+/** "holds NPR 500" when part of the goal is there already. */
+function keptDetail(goal: Goal, account: string, from: string) {
   const held = goal.places.find((p) => p.account.toLowerCase() === account.toLowerCase());
-  return held ? `${account} (holds ${formatNPR(held.amount)})` : account;
+  return [account === from && "same account", held && `holds ${formatNPR(held.amount)}`].filter(Boolean).join(" · ") || undefined;
 }
 
 function MoveForm({ goal, onDone }: { goal: Goal; onDone: () => void }) {
@@ -184,8 +185,10 @@ function MoveForm({ goal, onDone }: { goal: Goal; onDone: () => void }) {
   return (
     <>
       <Chips options={[{ value: 1, label: "Add money" }, { value: 0, label: "Take money out" }]} value={toGoal} onChange={(v) => { setToGoal(v); setKeep(null); }} />
-      <Select label={toGoal ? "Take it from" : "Put it in"} value={account} onChange={setAccount} options={accounts.map((a) => ({ value: a.account, label: `${a.account} (${formatMoney(a.amount, a.currency)})` }))} />
-      <Select label={toGoal ? "Keep it in" : "It is kept in"} value={keep} onChange={setKeep} options={accounts.map((a) => ({ value: a.account, label: a.account === account ? `Same account (${account})` : keptLabel(goal, a.account) }))} />
+      <AccountStrip label={toGoal ? "Take it from" : "Put it in"} accounts={accounts} value={account} onChange={setAccount} />
+      <Labeled label={toGoal ? "Keep it in" : "It is kept in"}>
+        <Chips value={keep} onChange={setKeep} options={accounts.map((a) => ({ value: a.account, label: a.account, detail: keptDetail(goal, a.account, account) }))} />
+      </Labeled>
       <AmountField label="Amount (NPR)" value={amount} onChangeText={setAmount} />
       <Problem text={error} />
       <Button title={toGoal ? "Add to the goal" : "Take out of the goal"} onPress={save} />

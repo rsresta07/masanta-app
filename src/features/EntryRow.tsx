@@ -3,7 +3,8 @@ import { ArrowRightLeft } from "@/components/icons";
 import { Pressable, View } from "react-native";
 import { CategoryIcon, Txt } from "@/components/ui";
 import type { Entry } from "@/core/types";
-import { formatDay, formatNPR } from "@/lib/format";
+import { formatDay, formatNPR, formatTime } from "@/lib/format";
+import { loanIsOpen, loanState } from "@/lib/loans";
 import { SAVINGS_BUCKET } from "@/lib/money";
 import { useColors } from "@/theme";
 
@@ -22,17 +23,20 @@ export function EntryRow({ entry: e, showDate, goalView, onOpen }: {
   const loan = e.kind === "lent" ? (e.amount < 0 ? "gave it back" : "lent") : e.kind === "borrowed" ? (e.amount < 0 ? "paid back" : "borrowed") : "";
   const details = [
     showDate && formatDay(e.date),
-    transfer ? (e.account && e.to_account ? `${e.account} to ${e.to_account}` : e.account || e.to_account) : loan || (e.name !== e.category && !(goalView && saving) && e.category),
+    transfer ? (e.account && e.to_account ? `${e.account} to ${e.to_account}` : e.account || e.to_account) : [loan, loanState(e, formatNPR)].filter(Boolean).join(", ") || (e.name !== e.category && !(goalView && saving) && e.category),
     !transfer && e.account && (saving ? (e.amount < 0 ? `to ${e.account}` : `from ${e.account}`) : e.account),
     saving && e.to_account && (e.amount < 0 ? `out of ${e.to_account}` : `kept in ${e.to_account}`),
     saving && !goalView && (e.amount < 0 ? "taken from savings" : "moved to savings"),
     !goalView && e.goal && `${e.kind === "income" ? "to" : "from"} ${e.goal}`,
-    !e.linked && (loan ? "settled" : "not counted"),
+    !e.linked && !loan && "not counted",
+    formatTime(e.time),
     e.note,
   ].filter(Boolean);
   const plus = goalView ? (saving ? e.amount > 0 : e.kind === "income" || e.kind === "borrowed") : e.kind === "borrowed" ? e.amount > 0 : e.kind === "income" || e.amount < 0;
   // Moved, saved and lent money is still the person's, so it is neither green nor red. In a goal's own list it did go out.
   const out = !plus && (goalView || !(transfer || saving || loan));
+  // A loan is blue while it is open and grey once settled.
+  const color = loan ? (loanIsOpen(e) ? "loan" : "mutedText") : plus ? "primary" : out ? "destructive" : "mutedText";
   return (
     <Pressable
       accessibilityRole="button"
@@ -50,7 +54,7 @@ export function EntryRow({ entry: e, showDate, goalView, onOpen }: {
         <Txt lines={1}>{e.name}</Txt>
         {details.length ? <Txt kind="small" color="mutedText" lines={1}>{details.join(" · ")}</Txt> : null}
       </View>
-      <Txt amount color={plus ? "primary" : out ? "destructive" : "mutedText"}>{plus ? "+" : out ? "-" : ""}{formatNPR(Math.abs(e.amount))}</Txt>
+      <Txt amount color={color}>{plus ? "+" : out ? "-" : ""}{formatNPR(Math.abs(e.amount))}</Txt>
     </Pressable>
   );
 }

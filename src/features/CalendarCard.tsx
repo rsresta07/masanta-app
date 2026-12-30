@@ -1,6 +1,6 @@
-/** In Settings: whether a month is a Nepali or an English one. */
+/** Under *Months* in Settings: whether a month is a Nepali or an English one. */
 import { useState } from "react";
-import { Card, Chips, confirm, Problem } from "@/components/ui";
+import { Chips, confirm, Problem, Txt } from "@/components/ui";
 import { calendar, type Calendar } from "@/core/bs";
 import { changeCalendar } from "@/data/calendar";
 import { change, useSetting } from "@/store";
@@ -30,9 +30,10 @@ export function CalendarCard({ onDone }: { onDone: (message: string) => void }) 
     );
   };
   return (
-    <Card title="Nepali or English months" note={now === "english" ? "Your budget runs from the 1st of January, February and so on." : "Your budget runs from the 1st of Baisakh, Jestha and so on."}>
+    <>
+      <Txt color="mutedText">{now === "english" ? "Your budget runs from the 1st of January, February and so on." : "Your budget runs from the 1st of Baisakh, Jestha and so on."}</Txt>
       <Chips options={CALENDARS} value={now} onChange={pick} />
       <Problem text={error} />
-    </Card>
+    </>
   );
 }

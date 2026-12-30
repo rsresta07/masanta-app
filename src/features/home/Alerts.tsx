@@ -1,11 +1,11 @@
-import { Card, Txt } from "@/components/ui";
+import { FoldCard, Txt } from "@/components/ui";
 import type { BudgetMonth } from "@/core/types";
 import { getInsights } from "@/data/planner";
 import { listAllowances } from "@/data/recurring";
 import { allowanceAlerts, bucketAlerts, bucketStatsFor, insightAlerts } from "@/lib/alerts";
 import { useData } from "@/store";
 
-/** Budgets, limits and habits that need a look. Shows nothing when all is well. */
+/** Budgets, limits and habits that need a look, folded until tapped. Shows nothing when all is well. */
 export function Alerts({ months, month, forecast }: { months: BudgetMonth[]; month: BudgetMonth; /** The month's likely cost is on the page. */ forecast: boolean }) {
   const alerts = useData(
     (db, now) => {
@@ -20,9 +20,10 @@ export function Alerts({ months, month, forecast }: { months: BudgetMonth[]; mon
   );
   if (!alerts.length) return null;
   const sorted = [...alerts].sort((a, b) => Number(b.level === "over") - Number(a.level === "over"));
+  const shown = sorted.slice(0, 5);
   return (
-    <Card title="Be careful">
-      {sorted.slice(0, 5).map((a) => <Txt key={a.key} color={a.level === "over" ? "destructive" : "foreground"}>{a.text}</Txt>)}
-    </Card>
+    <FoldCard title="Be careful" note={shown.length === 1 ? "1 thing to look at" : `${shown.length} things to look at`} noteColor={shown[0].level === "over" ? "destructive" : "mutedText"}>
+      {shown.map((a) => <Txt key={a.key} color={a.level === "over" ? "destructive" : "foreground"}>{a.text}</Txt>)}
+    </FoldCard>
   );
 }

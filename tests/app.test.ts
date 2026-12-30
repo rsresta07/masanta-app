@@ -4,12 +4,12 @@ import test from "node:test";
 import { bsMonth, localDay, monthDays, monthLabel, monthOfDay, monthRange, parseLabel, toDay } from "../src/core/bs";
 import { readCashew } from "../src/core/cashew";
 import { pickCurrentMonth, type EntryInput } from "../src/core/types";
-import { backupDue, exportBackup, parseBackup, restoreBackup } from "../src/data/backup";
+import { backupDue, backupWarning, exportBackup, parseBackup, restoreBackup } from "../src/data/backup";
 import { importCashew, previewCashew, type CashewOptions } from "../src/data/cashewImport";
 import { changedMonths, chosenParts, lastExport, rememberImport, setAuto, updateFromCashew } from "../src/data/cashewSync";
 import { UserError, type Db } from "../src/data/db";
 import { addAccount, removeAccount, setAccountHidden, setAccountSavings, updateAccount } from "../src/data/accounts";
-import { addEntries, deleteEntry, getEntry, goalEntries, listEntries, listLoans, updateEntry } from "../src/data/entries";
+import { addEntries, deleteEntry, getEntry, goalEntries, listEntries, listLoans, listTitles, updateEntry } from "../src/data/entries";
 import { deleteGoal, listGoals, moveGoalMoney, saveGoal } from "../src/data/goals";
 import { ensureMonths, loadMonths, updateMonth } from "../src/data/months";
 import { addPlanned, listPlanned, payPlanned } from "../src/data/planned";
@@ -18,7 +18,9 @@ import { getSetting, setSetting } from "../src/data/schema";
 import { listDebts, netWorth, saveDebt } from "../src/data/planner";
 import { addDue, addRepeating } from "../src/data/repeats";
 import { getWorkspace } from "../src/data/workspace";
+import { loanIsOpen, loanState } from "../src/lib/loans";
 import { monthFigures, startedWith } from "../src/lib/money";
+import { matchTitle, suggest, suggestionsFor } from "../src/lib/titles";
 import { cashewFile } from "./cashewFile";
 import { freshDb, nodeDb } from "./nodeDb";
 
@@ -581,4 +583,73 @@ test("a backup is asked for once a month, and only when there is something to lo
   setSetting(db, "last-backup", "2026-10-29");
   assert.equal(backupDue(db, NOW), false);
   assert.equal(backupDue(db, new Date(2026, 10, 28, 12)), true);
+  // Home warns on one day only, then a month later again.
+  assert.equal(backupWarning(db, new Date(2026, 10, 28, 12)), true);
+  setSetting(db, "backup-shown", "2026-11-28");
+  assert.equal(backupWarning(db, new Date(2026, 10, 28, 20)), true);
+  assert.equal(backupWarning(db, new Date(2026, 10, 29, 12)), false);
+  assert.equal(backupWarning(db, new Date(2026, 11, 28, 12)), true);
+});
+
+test("what comes back settles the oldest loan of that person first", () => {
+  const db = ready();
+  const lent: EntryInput = { kind: "lent", category: "", name: "Asha", amount: 100, date: "2026-10-28", account: "Bank", to_account: "", bucket: "", note: "" };
+  const [newer] = addEntries(db, [{ ...lent, name: "asha", amount: 50, date: "2026-10-29" }], RATES);
+  const [older, other] = addEntries(db, [lent, { ...lent, kind: "borrowed", amount: 70 }], RATES);
+  const open = () => [older, newer, other].map((id) => getEntry(db, id)!.still_open);
+  const state = (id: number) => loanState(getEntry(db, id)!, String);
+  assert.deepEqual(open(), [100, 50, 70]);
+  const [back] = addEntries(db, [{ ...lent, amount: -120, date: "2026-10-30", account: "Cash" }], RATES);
+  assert.deepEqual(open(), [0, 30, 70]);
+  assert.deepEqual([older, newer, other, back].map(state), ["settled", "30 not back yet", "not paid back yet", ""]);
+  // Blue in lists while open, grey once settled.
+  assert.deepEqual([older, newer, other, back].map((id) => loanIsOpen(getEntry(db, id)!)), [false, true, true, false]);
+  addEntries(db, [{ ...lent, amount: -30, date: "2026-10-30" }], RATES);
+  assert.deepEqual(open(), [0, 0, 70]);
+  assert.equal(account(db, "Cash"), 320);
+  assert.deepEqual(listEntries(db, { kind: "expense", limit: 9 }).items, []);
+});
+
+test("the time orders a day, survives an edit without one, and is in the backup", () => {
+  const db = ready();
+  const [id] = addEntries(db, [{ ...lunch, name: "Dinner", time: "20:15" }, { ...lunch, time: "12:05" }], RATES);
+  const names = (from: Db) => listEntries(from, { limit: 9 }).items.map((e) => `${e.time} ${e.name}`);
+  assert.deepEqual(names(db), ["20:15 Dinner", "12:05 Lunch"]);
+  const before = totals(db);
+  updateEntry(db, id, { ...lunch, name: "Dinner", note: "with friends" }, RATES);
+  assert.equal(getEntry(db, id)!.time, "20:15");
+  assert.deepEqual(totals(db), before);
+  assert.throws(() => updateEntry(db, id, { ...lunch, time: "25:00" }, RATES), UserError);
+  const copy = freshDb();
+  restoreBackup(copy, parseBackup(JSON.stringify(exportBackup(db, NOW))), NOW);
+  assert.deepEqual(names(copy), names(db));
+});
+
+test("a title used before brings its last category, and a category is a title too", () => {
+  const db = ready();
+  addEntries(db, [
+    { ...lunch, name: "Momo", date: "2026-10-28" },
+    { ...lunch, name: "momo", category: "Fun", bucket: "Fun Bucket" },
+    { ...lunch, kind: "income", name: "Momo", category: "Salary", bucket: "" },
+    { ...lunch, kind: "lent", name: "Asha", category: "", bucket: "" },
+  ], RATES);
+  const used = listTitles(db);
+  const spending = suggestionsFor("expense", used, [{ name: "Food", bucket: "Fundamentals" }]);
+  assert.deepEqual(matchTitle(" MOMO ", spending), { title: "momo", category: "Fun", bucket: "Fun Bucket" });
+  assert.equal(matchTitle("food", spending)?.category, "Food");
+  assert.equal(matchTitle("mom", spending), undefined);
+  assert.deepEqual(suggest("o", spending).map((s) => s.title), ["momo", "Food"]);
+  assert.deepEqual(suggest("", spending), []);
+  assert.equal(matchTitle("momo", suggestionsFor("income", used, []))?.category, "Salary");
+  assert.deepEqual(suggestionsFor("borrowed", used, []).map((s) => s.title), ["Asha"]);
+  assert.deepEqual(suggestionsFor("saving", used, []), []);
+});
+
+test("a new account can be left out of Home from the start", () => {
+  const db = freshDb();
+  ensureMonths(db, NOW);
+  addAccount(db, { account: " Old  bank ", amount: 500, currency: "NPR", savings: false, inStart: true, hidden: true }, NOW);
+  addAccount(db, { account: "Wallet", amount: 10, currency: "NPR", savings: false, inStart: true }, NOW);
+  const hidden = db.all<{ account: string }>(`SELECT account FROM account_prefs WHERE hidden = 1`).map((r) => r.account);
+  assert.deepEqual(hidden, [db.get<{ account: string }>(`SELECT account FROM month_accounts WHERE amount = 500`)!.account]);
 });

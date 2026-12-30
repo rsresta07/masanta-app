@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { View } from "react-native";
-import { Between, Button, Card, Fact, Line, Txt } from "@/components/ui";
+import { Between, Button, Card, Fact, Total, Txt } from "@/components/ui";
 import type { BudgetMonth, Outlook } from "@/core/types";
 import { dailyParts, outlookText } from "@/lib/forecast";
 import { formatNPR } from "@/lib/format";
@@ -10,8 +10,8 @@ import { PredictionBar } from "./PredictionBar";
 
 const TONE = { good: "primary", warn: "warning", bad: "destructive", muted: "mutedText" } as const;
 
-/** What the current month will have cost by its last day, and what is safe to spend today. */
-export function ThisMonth({ outlook: o, month }: { outlook: Outlook; month: BudgetMonth }) {
+/** What the current month will have cost by its last day, and what is safe to spend today. `amount` when no tile above says the forecast. */
+export function ThisMonth({ outlook: o, month, amount }: { outlook: Outlook; month: BudgetMonth; amount: boolean }) {
   const c = useColors();
   const router = useRouter();
   const counted = month.accounts.filter((a) => !a.savings);
@@ -24,10 +24,10 @@ export function ThisMonth({ outlook: o, month }: { outlook: Outlook; month: Budg
   return (
     <Card>
       <Between>
-        <Txt color="mutedText">{guessing ? `Spent in ${o.month}` : `${o.month} will likely cost`}</Txt>
+        {amount ? <Txt color="mutedText">{guessing ? `Spent in ${o.month}` : `${o.month} will likely cost`}</Txt> : <Txt kind="title">{o.month}</Txt>}
         <Txt kind="small" color="mutedText">{o.days_left <= 1 ? "Last day" : `${o.days_left} days left`}</Txt>
       </Between>
-      <Txt kind="hero" amount>{formatNPR(o.projected)}</Txt>
+      {amount ? <Txt kind="hero" amount>{formatNPR(o.projected)}</Txt> : null}
       <Txt bold color={TONE[text.tone]}>{text.headline}</Txt>
       {o.festival ? <Txt color="mutedText">{o.festival} falls in this month. Plan the extra costs below so they are counted.</Txt> : null}
       <PredictionBar low={o.low} high={o.high} likely={o.projected} spent={o.spent} limit={o.budget} />
@@ -35,7 +35,6 @@ export function ThisMonth({ outlook: o, month }: { outlook: Outlook; month: Budg
         <Txt kind="small" color="mutedText">{formatNPR(o.spent)} spent so far</Txt>
         {o.budget > 0 ? <Txt kind="small" color="mutedText">{formatNPR(o.budget)} budget</Txt> : null}
       </Between>
-      {o.high - o.low >= 1 ? <Txt kind="small" color="mutedText">The month could end anywhere from {formatNPR(o.low)} to {formatNPR(o.high)}.</Txt> : null}
 
       <View style={{ backgroundColor: tint(c.primary, 0.1), borderRadius: radius.input, padding: space.lg, gap: space.sm }}>
         <Txt>You can spend each day</Txt>
@@ -46,16 +45,17 @@ export function ThisMonth({ outlook: o, month }: { outlook: Outlook; month: Budg
         {kept ? <Txt kind="small" color="mutedText">After keeping {kept}.</Txt> : null}
       </View>
 
-      <Fact label="You started with" hint={counted.length > 3 ? `In ${counted.length} of ${month.accounts.length} accounts` : `In ${counted.map((a) => a.account).join(", ") || "no account"}`} value={formatNPR(startedWith(month))} />
-      <View style={{ alignItems: "flex-start" }}><Button small variant="secondary" title="Change which accounts count" onPress={() => router.push("/accounts")} /></View>
-      <Fact label="Income" value={formatNPR(o.income)} color="primary" />
-      <Fact label="Spent so far" value={`- ${formatNPR(spent)}`} color="destructive" />
-      {saved > 0 ? <Fact label="Put into savings" hint="Not spent. See Goals" value={`- ${formatNPR(saved)}`} /> : null}
-      {saved < 0 ? <Fact label="Taken from savings" value={formatNPR(-saved)} /> : null}
-      {lent > 0 ? <Fact label="Lent out" value={`- ${formatNPR(lent)}`} /> : null}
-      {lent < 0 ? <Fact label="Borrowed or given back" value={formatNPR(-lent)} /> : null}
-      <Line />
-      <Fact strong label="Left now" value={formatNPR(left)} color={left < 0 ? "destructive" : "foreground"} />
+      <Total label="Left now" value={formatNPR(left)} color={left < 0 ? "destructive" : "foreground"}>
+        {o.high - o.low >= 1 ? <Txt kind="small" color="mutedText">The month could end anywhere from {formatNPR(o.low)} to {formatNPR(o.high)}.</Txt> : null}
+        <Fact label="You started with" hint={counted.length > 3 ? `In ${counted.length} of ${month.accounts.length} accounts` : `In ${counted.map((a) => a.account).join(", ") || "no account"}`} value={formatNPR(startedWith(month))} />
+        <Fact label="Income" value={formatNPR(o.income)} color="primary" />
+        <Fact label="Spent so far" value={`- ${formatNPR(spent)}`} color="destructive" />
+        {saved > 0 ? <Fact label="Put into savings" hint="Not spent. See Goals" value={`- ${formatNPR(saved)}`} /> : null}
+        {saved < 0 ? <Fact label="Taken from savings" value={formatNPR(-saved)} /> : null}
+        {lent > 0 ? <Fact label="Lent out" value={`- ${formatNPR(lent)}`} /> : null}
+        {lent < 0 ? <Fact label="Borrowed or given back" value={formatNPR(-lent)} /> : null}
+        <Button small variant="ghost" title="Change which accounts count" onPress={() => router.push("/accounts")} />
+      </Total>
     </Card>
   );
 }

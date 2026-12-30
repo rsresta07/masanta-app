@@ -68,7 +68,8 @@ Expo only cares about `app.json`, `package.json`, `assets/` and `src/app/`. The 
 | A color | `src/theme.ts` |
 | How all buttons look | `src/components/ui.tsx` |
 | The Home page | `src/app/(tabs)/index.tsx` |
-| The bar at the bottom and the More list | `src/components/NavBar.tsx` |
+| The bar at the bottom | `src/components/NavBar.tsx` |
+| The More page | `src/app/(tabs)/more.tsx` |
 | The form behind + | `src/app/entry.tsx` |
 | What is stored | `src/data/schema.ts` |
 | How the forecast is worked out | `src/core/predict.ts` |
@@ -84,7 +85,7 @@ Expo only cares about `app.json`, `package.json`, `assets/` and `src/app/`. The 
 | `src/app/_layout.tsx` | around everything | `app/layout.tsx` |
 
 - `(tabs)` in brackets groups files without being part of the address, as in Next.js.
-- A `_layout.tsx` says how its screens relate. The outer one is a **Stack**: screens lie on top of each other and Back removes the top one. The one in `(tabs)` is **Tabs**: the three main pages side by side, each kept as you left it. The bar at the bottom is drawn once, in the outer layout, so it stays under every page.
+- A `_layout.tsx` says how its screens relate. The outer one is a **Stack**: screens lie on top of each other and Back removes the top one. The one in `(tabs)` is **Tabs**: the four pages of the bar side by side, each kept as you left it. The bar at the bottom is drawn once, in the outer layout, so it stays under every page.
 
 ```tsx
 const router = useRouter();
@@ -114,7 +115,7 @@ export default function Hello() {
 }
 ```
 
-Then add a line to `MORE` in `src/components/NavBar.tsx`:
+Then add a line to `GROUPS` in `src/app/(tabs)/more.tsx`:
 
 ```tsx
 { href: "/hello", label: "Hello", hint: "My first screen", icon: Target },

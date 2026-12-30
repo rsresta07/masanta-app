@@ -10,7 +10,7 @@ import { backupDay } from "./backup";
 import { isAutoOn } from "./cashewSync";
 import type { Db } from "./db";
 import { loadMonths } from "./months";
-import { dueDays, listAllowances, loadRules } from "./recurring";
+import { dueDays, listAllowances, loadRules, monthlyCost } from "./recurring";
 import { getSetting, isCaptureOn, setSetting } from "./schema";
 
 export const NOTICE_GROUPS = [
@@ -29,7 +29,7 @@ export interface Notice {
   title: string;
   body: string;
   /** The page a tap opens. */
-  href: "/" | "/captured" | "/bills" | "/budget" | "/entry" | "/import" | "/settings";
+  href: "/" | "/captured" | "/bills" | "/budget" | "/entry" | "/import" | "/settings/backup";
 }
 
 const AHEAD = 30; // days
@@ -64,7 +64,7 @@ export function planNotices(db: Db, now: Date): Notice[] {
       if (r.kind !== "expense") continue;
       for (const d of dueDays(r, today, today + AHEAD + 2)) {
         add(due, d, r.name);
-        if (r.frequency !== "weekly") add(soon, d - 2, r.name); // every week, once is enough
+        if (monthlyCost({ ...r, amount: 1 }) < 4) add(soon, d - 2, r.name); // every week or more often, once is enough
       }
     }
     for (const [d, list] of due) out.push({ id: `bills:${d}`, at: at(d, MORNING), title: "Due today", body: names(list), href: "/bills" });
@@ -95,7 +95,7 @@ export function planNotices(db: Db, now: Date): Notice[] {
 
   const backup = groupOn(db, "backup") ? backupDay(db, now) : null;
   // When it is already due Home says so too, so this waits until tomorrow evening.
-  if (backup !== null) out.push({ id: "backup", at: at(Math.max(backup, today + 1), EVENING), title: "Time for a backup", body: "Your entries are only on this phone. Keep a copy somewhere else.", href: "/settings" });
+  if (backup !== null) out.push({ id: "backup", at: at(Math.max(backup, today + 1), EVENING), title: "Time for a backup", body: "Your entries are only on this phone. Keep a copy somewhere else.", href: "/settings/backup" });
 
   const end = at(today + AHEAD, 24).getTime();
   return out.filter((n) => n.at.getTime() > now.getTime() && n.at.getTime() <= end).sort((a, b) => a.at.getTime() - b.at.getTime());

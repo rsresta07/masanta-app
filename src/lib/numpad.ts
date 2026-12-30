@@ -56,3 +56,63 @@ export const readable = (text: string) =>
 
 /** The field keeps plain numbers ("-12.5"); the pad writes a real minus. */
 export const toPad = (value: string) => value.replace(/[,\s]/g, "").replace("-", "−");
+
+const NUMBER = String.raw`\d{1,${MAX_WHOLE}}(\.\d{0,2})?`;
+const VALID = new RegExp(`^−?(${NUMBER}([÷×−+]${NUMBER})*[÷×−+]?)?$`);
+
+/** `press` with the cursor at `at`, the number of characters before it. A key that would make no sense there changes nothing. */
+export function pressAt(text: string, at: number, key: string, signed = false): { text: string; at: number } {
+  let before = text.slice(0, at);
+  let after = text.slice(at);
+  if (after === "") {
+    const next = press(text, key, signed);
+    return { text: next, at: next.length };
+  }
+  if (key === "00") {
+    const one = pressAt(text, at, "0", signed);
+    return pressAt(one.text, one.at, "0", signed);
+  }
+  const same = { text, at };
+  if (key === BACK) {
+    if (before === "") return same;
+    before = before.slice(0, -1);
+    // The number between two operators is gone, so one of them goes too.
+    if (isOperator(after[0]) && (before === "" || isOperator(before.slice(-1)))) after = after.slice(1);
+  } else if (isOperator(key)) {
+    if (before === "" || before === "−") {
+      if (before || key !== "−" || !signed || after[0] === "−") return same;
+    } else if (isOperator(before.slice(-1))) before = before.slice(0, -1);
+    else if (isOperator(after[0])) after = after.slice(1);
+    before += key;
+  } else before += key;
+  const next = (before + after).replace(/(^|[÷×−+])\./g, "$10.").replace(/(^|[÷×−+])0+(?=\d)/g, "$1");
+  return VALID.test(next) ? { text: next, at: Math.max(0, next.length - after.length) } : same;
+}
+
+/** Where the cursor sits in the `readable` text. */
+export function shownAt(text: string, at: number): number {
+  const shown = readable(text);
+  let i = 0;
+  for (let typed = 0; typed < at && i < shown.length; i++) if (!/[, ]/.test(shown[i])) typed++;
+  return i;
+}
+
+// How wide a character is next to a digit. Digits are all equally wide.
+const wide = (c: string) => (/[,. ]/.test(c) ? 0.47 : 1);
+/** How many digits wide the `readable` text is. */
+export const widthOf = (text: string) => [...readable(text)].reduce((sum, c) => sum + wide(c), 0);
+
+/** The cursor place nearest to `x`, counted in digits from the left of the `readable` text. */
+export function cursorNear(text: string, x: number): number {
+  let best = 0;
+  let nearest = Math.abs(x);
+  let left = 0;
+  let typed = 0;
+  for (const c of readable(text)) {
+    left += wide(c);
+    if (/[, ]/.test(c)) continue;
+    typed++;
+    if (Math.abs(x - left) < nearest) { nearest = Math.abs(x - left); best = typed; }
+  }
+  return best;
+}

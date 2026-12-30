@@ -32,7 +32,7 @@ screen
 | `entries` | Every entry; `external_id` is its id in Cashew |
 | `categories` | Icon, color, type |
 | `goals`, `goal_moves`, `goal_places` | Goals, every movement, and which account holds the money |
-| `recurring` | Bills and pay. With a `last_day` it is an entry that repeats on its own day |
+| `recurring` | Bills and pay. With a `last_day` it is an entry that repeats on its own day. `every`, `unit` and `starts_on` are for the frequency `custom` |
 | `allowances`, `planned` | Limits, one-time costs |
 | `debts`, `debt_balances` | What you owe, now and per month |
 | `tags` | Tagged amounts |
@@ -51,9 +51,10 @@ screen
 | `calendar` | `english`, or empty for [Nepali months](./months.md) |
 | `app-lock`, `app-lock-after` | [App lock](./app-lock.md) |
 | `notices`, `notices-off`, `notices-said` | [Notifications](./notifications.md) |
+| `graph` | What the [graph on Home](./screens.md#4-the-graph-on-home) shows |
 | `last-account`, `quick-lines` | The account used last, and lines kept as buttons |
 | `widget-amounts`, `widget-goal` | [Widgets](./home-widgets.md) |
-| `last-backup`, `backup-later` | When to remind about a backup |
+| `last-backup`, `backup-later`, `backup-shown` | When to remind about a backup, and the day Home last did |
 | `safety-copy` | Everything as it was before the last restore, erase, replacing import or change of months |
 | `due-problem` | Why a repeating entry could not be added |
 | `rates-date` | How old the exchange rates are |

@@ -3,6 +3,7 @@
  * loads all of its more than a thousand icons at every start. A new icon gets a line here.
  */
 export type { LucideIcon } from "lucide-react-native";
+export { default as ArrowLeft } from "lucide-react-native/icons/arrow-left";
 export { default as ArrowRightLeft } from "lucide-react-native/icons/arrow-right-left";
 export { default as Bell } from "lucide-react-native/icons/bell";
 export { default as ChartColumn } from "lucide-react-native/icons/chart-column";
@@ -33,3 +34,11 @@ export { default as Tags } from "lucide-react-native/icons/tags";
 export { default as Target } from "lucide-react-native/icons/target";
 export { default as Trash2 } from "lucide-react-native/icons/trash-2";
 export { default as X } from "lucide-react-native/icons/x";
+export { default as CalendarDays } from "lucide-react-native/icons/calendar-days";
+export { default as Clock } from "lucide-react-native/icons/clock-3";
+export { default as Search } from "lucide-react-native/icons/search";
+export { default as SlidersHorizontal } from "lucide-react-native/icons/sliders-horizontal";
+export { default as Palette } from "lucide-react-native/icons/palette";
+export { default as LayoutGrid } from "lucide-react-native/icons/layout-grid";
+export { default as Save } from "lucide-react-native/icons/save";
+export { default as Coins } from "lucide-react-native/icons/coins";

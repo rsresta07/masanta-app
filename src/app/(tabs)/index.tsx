@@ -1,4 +1,4 @@
-/** Home: what this month and next month will likely cost. */
+/** Home: what the accounts hold, and what this month and next month will likely cost. */
 import { useRouter } from "expo-router";
 import { FileUp, Plus } from "@/components/icons";
 import { useState } from "react";
@@ -9,6 +9,7 @@ import { CashewNote } from "@/features/CashewUpdates";
 import { Accounts } from "@/features/home/Accounts";
 import { Alerts } from "@/features/home/Alerts";
 import { CategoryForecast } from "@/features/home/CategoryForecast";
+import { MoneyGraph } from "@/features/home/MoneyGraph";
 import { MonthTiles, type MonthView } from "@/features/home/MonthTiles";
 import { NextMonth } from "@/features/home/NextMonth";
 import { PlannedCosts } from "@/features/home/PlannedCosts";
@@ -37,7 +38,7 @@ export default function Home() {
           <Button title="Import from Cashew" icon={FileUp} onPress={() => router.push("/import")} />
           <Button title="Add spending or income" icon={Plus} variant="secondary" onPress={() => router.push("/entry")} />
         </Card>
-        <Accounts accounts={month.accounts} rates={rates} />
+        <Accounts accounts={month.accounts} />
         <PlannedCosts plans={planned} month={month} />
       </Screen>
     );
@@ -51,19 +52,21 @@ export default function Home() {
       <LockLost />
       <WaitingEntry />
       <PaymentsToCheck />
+      <Accounts accounts={month.accounts} />
+      <MoneyGraph months={months} month={month} rates={rates} />
       {both ? (
         <MonthTiles view={shown} onPick={setView} now={{ name: outlook.month, amount: outlook.projected }} next={{ name: prediction.next_month, amount: prediction.predicted_total_expense }} />
       ) : null}
-      {shown === "now" && outlook ? <ThisMonth outlook={outlook} month={month} /> : null}
-      {shown === "next" ? <NextMonth pred={prediction} startsIn={month.days_left} /> : null}
+      {shown === "now" && outlook ? <ThisMonth outlook={outlook} month={month} amount={!both} /> : null}
+      {shown === "next" ? <NextMonth pred={prediction} startsIn={month.days_left} amount={!both} /> : null}
       <Alerts months={months} month={month} forecast={!!outlook} />
       <BackupReminder />
-      <Accounts accounts={month.accounts} rates={rates} />
       <CategoryForecast pred={prediction} outlook={outlook} view={shown} />
       <PlannedCosts plans={planned} month={month} />
       {recent.length ? (
-        <Card title="Latest transactions" right={<Button small variant="ghost" title="See all" onPress={() => router.navigate("/transactions")} />}>
+        <Card title="Latest transactions">
           {recent.map((e) => <EntryRow key={e.id} entry={e} showDate />)}
+          <Button small variant="secondary" title="See more" onPress={() => router.navigate("/transactions")} />
         </Card>
       ) : null}
       <TrackRecord pred={prediction} />

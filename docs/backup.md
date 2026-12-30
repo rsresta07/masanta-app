@@ -8,13 +8,13 @@ API side, with every field: [Backup and export](https://github.com/rsresta07/mas
 
 ## 1. Workflows & Edge Cases
 
-**Save** (More, Settings): the app makes the file and opens the share sheet, so you choose where it goes.
+**Save** (More, Settings, Backup): the app makes the file and opens the share sheet, so you choose where it goes.
 
 **Restore** replaces everything on the phone, all or nothing. Broken parts are skipped and counted.
 
 **Undo:** before a restore, an erase, a change between Nepali and English months, or a Cashew import that replaces months, the app keeps a copy of everything. *Undo the last big change* brings it back. There is one copy, inside the app, so it does not survive removing the app.
 
-**Reminder:** Home reminds you when the last backup is 30 days old and there are 20 entries or more. Not while Cashew updates are on, because Cashew has the same data.
+**Reminder:** Home shows a small warning when the last backup is 30 days old and there are 20 entries or more. It is there for one day, then again a month later. Not while Cashew updates are on, because Cashew has the same data.
 
 ---
 
@@ -48,4 +48,4 @@ The website skips the ones in the table, so they are lost when a file goes phone
 
 * [src/data/backup.ts](../src/data/backup.ts): the format, saving, restoring, the reminder
 * [src/files.ts](../src/files.ts): picking and sharing files
-* [src/app/settings.tsx](../src/app/settings.tsx)
+* [src/app/settings/backup.tsx](../src/app/settings/backup.tsx)

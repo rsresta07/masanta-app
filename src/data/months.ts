@@ -181,11 +181,9 @@ export function updateMonth(db: Db, id: number, u: MonthUpdate) {
   });
 }
 
-/** Sets a month's start to what the month before it left, after correcting that earlier month. */
-export function syncCarryOver(db: Db, id: number) {
+/** What the month before this one left, by its figures of now. */
+export function leftBefore(db: Db, id: number): number {
   const prev = db.get<{ id: number }>(`SELECT id FROM months WHERE start_date < (SELECT start_date FROM months WHERE id = ?) ORDER BY start_date DESC LIMIT 1`, id);
   if (!prev) throw new UserError("There is no earlier month to carry over from.");
-  db.run(`UPDATE months SET starting_balance = ?, source = '' WHERE id = ?`, closingBalance(db, prev.id), id);
+  return closingBalance(db, prev.id);
 }
-
-

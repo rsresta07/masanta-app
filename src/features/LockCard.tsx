@@ -1,6 +1,6 @@
-/** In Settings: the lock on the app, and how soon it locks. */
+/** In a popup of Settings: the lock on the app, and how soon it locks. */
 import { useState } from "react";
-import { Card, Chips, Labeled, Problem, Toggle, Txt } from "@/components/ui";
+import { Chips, Labeled, Problem, Toggle, Txt } from "@/components/ui";
 import { setSetting } from "@/data/schema";
 import { LOCK_AFTER, lockAfter } from "@/lib/lock";
 import { setLock } from "@/lock";
@@ -12,7 +12,8 @@ export function LockCard() {
   const [error, setError] = useState("");
   const on = lock === "1";
   return (
-    <Card title="App lock" note="Opens only with your fingerprint, your face, or the phone's own PIN, pattern or password.">
+    <>
+      <Txt color="mutedText">Opens only with your fingerprint, your face, or the phone&apos;s own PIN, pattern or password.</Txt>
       <Toggle label="Lock the app" value={on} onChange={(v) => void setLock(v).then(setError)} />
       <Problem text={error} />
       {lock === "lost" && !error ? <Txt kind="small" color="warning">The lock went off because the phone no longer has a screen lock. Set one in the phone&apos;s settings, then switch this on again.</Txt> : null}
@@ -24,6 +25,6 @@ export function LockCard() {
           <Txt kind="small" color="mutedText">Screenshots are blocked while the lock is on. Backup files are not locked: keep them somewhere safe.</Txt>
         </>
       ) : null}
-    </Card>
+    </>
   );
 }

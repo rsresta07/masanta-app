@@ -3,14 +3,17 @@ import { Plus, Trash2 } from "@/components/icons";
 import { useState } from "react";
 import { View } from "react-native";
 import { AmountField } from "@/components/AmountField";
+import { DateField } from "@/components/DateField";
 import { Bar, Between, Button, Card, Chips, confirm, Field, IconButton, Labeled, Problem, Row, Screen, Select, Sheet, Toggle, Txt } from "@/components/ui";
-import { calendar, monthNames } from "@/core/bs";
+import { calendar, localISO, monthNames } from "@/core/bs";
 import type { Frequency } from "@/core/types";
 import { addRule, deleteAllowance, deleteRule, listAllowances, loadRules, monthlyCost, nextDue, saveAllowance } from "@/data/recurring";
 import { BucketPicker } from "@/features/BucketPicker";
 import { CategoryPicker } from "@/features/CategoryPicker";
+import { CustomRepeat, FIRST_DRAFT, readDraft } from "@/features/CustomRepeat";
 import { isCaptureOn } from "@/data/schema";
 import { formatNPR, formatShortDate, parseAmount } from "@/lib/format";
+import { repeatLabel } from "@/lib/repeat";
 import { change, useData } from "@/store";
 import { useColors } from "@/theme";
 
@@ -20,6 +23,7 @@ const OFTEN: { value: Frequency; label: string }[] = [
   { value: "weekly", label: "Weekly" },
   { value: "quarterly", label: "Every 3 months" },
   { value: "yearly", label: "Yearly" },
+  { value: "custom", label: "Custom" },
 ];
 
 export default function Bills() {
@@ -35,7 +39,7 @@ export default function Bills() {
           <Row key={r.id}>
             <View style={{ flex: 1 }}>
               <Txt lines={1}>{r.name}</Txt>
-              <Txt kind="small" color="mutedText">{r.last_day ? "Entry added on the day · " : ""}{OFTEN.find((o) => o.value === r.frequency)?.label}{r.next ? ` · next ${formatShortDate(r.next)}` : ""}</Txt>
+              <Txt kind="small" color="mutedText">{r.last_day ? "Entry added on the day · " : ""}{repeatLabel(r)}{r.next ? ` · next ${formatShortDate(r.next)}` : ""}</Txt>
             </View>
             <Txt amount color={r.kind === "income" ? "primary" : "destructive"}>{r.kind === "income" ? "+" : "-"}{formatNPR(r.amount)}</Txt>
             <IconButton icon={Trash2} label={`Remove ${r.name}`} onPress={() => confirm(`Remove "${r.name}"?`, r.last_day ? "Entries already added stay. No new ones are made." : "Months it was already added to stay as they are.", "Remove", () => change((db) => deleteRule(db, r.id)))} />
@@ -75,10 +79,12 @@ function RuleForm({ onDone }: { onDone: () => void }) {
   const [day, setDay] = useState("1");
   const [weekday, setWeekday] = useState(0);
   const [month, setMonth] = useState(1);
+  const [custom, setCustom] = useState(FIRST_DRAFT);
+  const [first, setFirst] = useState(localISO(new Date()));
   const [error, setError] = useState("");
   const save = () => {
     const problem = change((db, now) =>
-      addRule(db, { kind, name, amount: parseAmount(amount), bucket, frequency, due_day: frequency === "weekly" ? weekday : Math.round(parseAmount(day)) || 1, due_month: month }, now),
+      addRule(db, { kind, name, amount: parseAmount(amount), bucket, frequency, due_day: frequency === "weekly" ? weekday : Math.round(parseAmount(day)) || 1, due_month: month, ...(frequency === "custom" ? { ...readDraft(custom), starts_on: first } : {}) }, now),
     );
     if (problem) setError(problem);
     else onDone();
@@ -90,7 +96,12 @@ function RuleForm({ onDone }: { onDone: () => void }) {
       <AmountField label="Amount (NPR)" value={amount} onChangeText={setAmount} />
       {kind === "expense" ? <BucketPicker value={bucket} onChange={setBucket} /> : null}
       <Select label="How often?" value={frequency} options={OFTEN} onChange={setFrequency} />
-      {frequency === "weekly" ? (
+      {frequency === "custom" ? (
+        <>
+          <CustomRepeat value={custom} onChange={setCustom} />
+          <DateField label="First time" value={first} onChange={setFirst} />
+        </>
+      ) : frequency === "weekly" ? (
         <Select label="On which day?" value={weekday} options={WEEKDAYS.map((label, value) => ({ value, label }))} onChange={setWeekday} />
       ) : (
         <AmountField label={calendar() === "nepali" ? "On which day of the Nepali month?" : "On which day of the month?"} value={day} onChangeText={setDay} />

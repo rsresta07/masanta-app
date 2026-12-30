@@ -19,7 +19,7 @@ import { UserError, type Db } from "./db";
 import { ensureMonths } from "./months";
 import { markLimitsSeen, noticesOn } from "./notices";
 import { getRates } from "./rates";
-import { applyRecurring, dueDays, loadRules } from "./recurring";
+import { applyRecurring, dueDays, loadRules, nextDue } from "./recurring";
 import { getSetting, isCaptureOn, saveCalendar, setSetting } from "./schema";
 
 interface OldMonth {
@@ -111,7 +111,7 @@ export function changeCalendar(db: Db, to: Calendar, now: Date) {
       const today = localDay(now);
       const current = monthOfDay(today, to);
       const shift = current - monthOfDay(today, from);
-      moveDueDays(db, to, today);
+      moveDueDays(db, to, now);
       const ahead = moveMonths(db, from, to, shift, current);
       const moved = (iso: string) => toISO(monthRange(monthOfDay(toDay(iso), from) + shift, to)[0]);
       for (const p of db.all<{ id: number; month_start: string }>(`SELECT id, month_start FROM planned`)) db.run(`UPDATE planned SET month_start = ? WHERE id = ?`, moved(p.month_start), p.id);
@@ -133,9 +133,16 @@ export function changeCalendar(db: Db, to: Calendar, now: Date) {
 }
 
 /** A bill stays due on the day it is due next: the 1st of Magh becomes the 15th. */
-function moveDueDays(db: Db, to: Calendar, today: number) {
+function moveDueDays(db: Db, to: Calendar, now: Date) {
+  const today = localDay(now);
   for (const r of loadRules(db)) {
     if (r.frequency === "weekly") continue;
+    if (r.frequency === "custom") {
+      // It goes on from its next due day; in months of the new calendar from there. The old one is still in use here.
+      const due = nextDue(r, now);
+      if (due) db.run(`UPDATE recurring SET starts_on = ? WHERE id = ?`, due, r.id);
+      continue;
+    }
     const [next] = dueDays(r, today, today + 400);
     if (next === undefined) continue;
     const m = monthOfDay(next, to);

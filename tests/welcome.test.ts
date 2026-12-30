@@ -5,9 +5,10 @@ import { getSetting, migrate } from "../src/data/schema";
 import { freshDb } from "./nodeDb";
 
 /** As a phone that still has to run the step that brought the questions. */
-function beforeWelcome() {
+function beforeWelcome(used: boolean) {
   const db = freshDb();
-  db.exec("PRAGMA user_version = 8");
+  if (used) ensureMonths(db, new Date(2026, 11, 27));
+  db.exec("ALTER TABLE entries DROP COLUMN time; ALTER TABLE recurring DROP COLUMN every; ALTER TABLE recurring DROP COLUMN unit; ALTER TABLE recurring DROP COLUMN starts_on; PRAGMA user_version = 8");
   return db;
 }
 
@@ -19,8 +20,7 @@ test("a new phone is asked the questions of the first start", () => {
 });
 
 test("a phone that was in use already is not asked after an update", () => {
-  const db = beforeWelcome();
-  ensureMonths(db, new Date(2026, 11, 27));
+  const db = beforeWelcome(true);
   migrate(db);
   assert.equal(getSetting(db, "welcome"), "done");
 });

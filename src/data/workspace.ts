@@ -58,6 +58,7 @@ export function getWorkspace(db: Db, now: Date): Workspace {
       planned: planned.filter((p) => p.month === monthLabel(target)),
       festive: share,
       festival: name,
+      history: 36,
     });
   };
   return {

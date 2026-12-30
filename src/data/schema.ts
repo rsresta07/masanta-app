@@ -93,6 +93,12 @@ const STEPS = [
   `CREATE TABLE account_qrs (account TEXT PRIMARY KEY COLLATE NOCASE, dots TEXT NOT NULL, widget INTEGER NOT NULL DEFAULT 0);`,
   // Only a new phone gets the questions of the first start: one that has months was in use already.
   `INSERT OR IGNORE INTO settings (key, value) SELECT 'welcome', 'done' WHERE EXISTS (SELECT 1 FROM months);`,
+  // HH:MM on the entry's day, or empty when nobody said.
+  `ALTER TABLE entries ADD COLUMN time TEXT NOT NULL DEFAULT '';`,
+  // Every so many days, weeks, months or years from a day of its own, when frequency is 'custom'.
+  `ALTER TABLE recurring ADD COLUMN every INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE recurring ADD COLUMN unit TEXT NOT NULL DEFAULT '';
+   ALTER TABLE recurring ADD COLUMN starts_on TEXT NOT NULL DEFAULT '';`,
 ];
 
 export const STARTER_CATEGORIES: [name: string, icon: string, color: string, bucket: string][] = [

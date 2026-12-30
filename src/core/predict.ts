@@ -33,6 +33,8 @@ export interface PredictOptions {
   planned: CategoryExpense[];
   festive: number;
   festival: string;
+  /** How many past months `history` goes back; 6 as in the API. */
+  history?: number;
 }
 
 export const catKey = (category: string, bucket: string) => `${category.toLowerCase()}|${bucket}`;
@@ -206,7 +208,7 @@ export function predict(months: MonthSheet[], opt: PredictOptions): BudgetPredic
 
   // Savings are money set aside, not spending, so they stay out of the total.
   const total = (totals["Fundamentals"] ?? 0) + (totals["Fun Bucket"] ?? 0);
-  const { accuracy, spread, replay } = backtest(guessed, festive);
+  const { accuracy, spread, replay } = backtest(guessed, festive, opt.history !== undefined);
   const spending = out.category_predictions.filter((p) => p.bucket !== SAVINGS);
   const [low, high] =
     spread > 0 || accuracy !== null
@@ -218,8 +220,9 @@ export function predict(months: MonthSheet[], opt: PredictOptions): BudgetPredic
   out.average_monthly_income = round2(mean(tail(chrono.map((m) => m.income), USUAL).filter((v) => v > 0)));
   const base = income > 0 ? income : out.average_monthly_income;
 
-  out.history = chrono.slice(-6).map((m, j): HistoryPoint => {
-    const i = Math.max(0, n - 6) + j;
+  const back = opt.history ?? 6;
+  out.history = chrono.slice(-back).map((m, j): HistoryPoint => {
+    const i = Math.max(0, n - back) + j;
     const guess = replay.get(i + skip);
     let predicted: number | null = null;
     if (guess !== undefined) {

@@ -32,7 +32,7 @@ export default function Captured() {
           <Card title="Nothing to check" note="New payments show up here when you open the app." />
         ) : (
           <Card title="Let your phone write down payments" note="Your bank and wallet already tell you about each payment. Masanta can read that and prepare the entry.">
-            <Button title="Set it up in Settings" onPress={() => router.push("/settings")} />
+            <Button title="Set it up" onPress={() => router.push({ pathname: "/settings", params: { open: "source" } })} />
           </Card>
         )}
       </Screen>

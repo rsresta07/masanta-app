@@ -13,18 +13,21 @@ const HEIGHT = 180;
 const LEFT = 40;
 const BOTTOM = 22;
 
-/** Bars per month, side by side or stacked. Tap a month to read its numbers. */
-export function BarChart({ rows, series, stacked }: { rows: { name: string; values: number[] }[]; series: Series[]; stacked?: boolean }) {
+/**
+ * Bars per month, side by side or stacked. Tap a month to read its numbers. With `picked` and `onPick` the page holds
+ * the choice, so several charts can follow one month; -1 is a month the chart does not show.
+ */
+export function BarChart({ rows, series, stacked, picked, onPick }: { rows: { name: string; values: number[] }[]; series: Series[]; stacked?: boolean; picked?: number; onPick?: (index: number) => void }) {
   const c = useColors();
   const [width, setWidth] = useState(0);
-  const [picked, setPicked] = useState(rows.length - 1);
+  const [own, setOwn] = useState(rows.length - 1);
   const top = Math.max(1, ...rows.map((r) => (stacked ? r.values.reduce((s, v) => s + v, 0) : Math.max(...r.values))));
   const plot = HEIGHT - BOTTOM - 8;
   const y = (v: number) => 8 + plot - (v / top) * plot;
   const slot = (width - LEFT) / Math.max(1, rows.length);
   const bar = Math.min(stacked ? 24 : 14, (slot * 0.75) / (stacked ? 1 : series.length));
   const group = stacked ? bar : bar * series.length;
-  const row = rows[Math.min(picked, rows.length - 1)];
+  const row = rows[Math.min(picked ?? own, rows.length - 1)];
   return (
     <View style={{ gap: 10 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {width > 0 ? (
@@ -42,7 +45,7 @@ export function BarChart({ rows, series, stacked }: { rows: { name: string; valu
               const from = stacked ? base : 0;
               base += v;
               return (
-                <Rect key={`${r.name}-${j}`} x={stacked ? x : x + j * bar} y={y(from + v)} width={Math.max(1, bar - 1)} height={Math.max(0, y(from) - y(from + v))} rx={stacked ? 0 : 3} fill={series[j].color} opacity={r === row ? 1 : 0.55} />
+                <Rect key={`${r.name}-${j}`} x={stacked ? x : x + j * bar} y={y(from + v)} width={Math.max(1, bar - 1)} height={Math.max(0, y(from) - y(from + v))} rx={stacked ? 0 : 3} fill={series[j].color} opacity={!row || r === row ? 1 : 0.55} />
               );
             });
           })}
@@ -51,7 +54,7 @@ export function BarChart({ rows, series, stacked }: { rows: { name: string; valu
             <SvgText key={r.name} x={LEFT + slot * (i + 0.5)} y={HEIGHT - 6} fontSize={rows.length > 8 ? 9 : 11} fontWeight={r === row ? "700" : "400"} fill={r === row ? c.foreground : c.mutedText} textAnchor="middle">{r.name.slice(0, 4)}</SvgText>
           ))}
           {/* On top, so a whole column is easy to hit. */}
-          {rows.map((r, i) => <Rect key={r.name} x={LEFT + slot * i} y={0} width={slot} height={HEIGHT} fill="transparent" onPress={() => setPicked(i)} />)}
+          {rows.map((r, i) => <Rect key={r.name} x={LEFT + slot * i} y={0} width={slot} height={HEIGHT} fill="transparent" onPress={() => (onPick ?? setOwn)(i)} />)}
         </Svg>
       ) : null}
       {row ? (

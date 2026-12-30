@@ -99,7 +99,8 @@ export function totalForecast(totals: number[], festive: number[], share: number
 }
 
 /** Replays the forecast on past months to learn how close it usually lands. */
-export function backtest(totals: number[], festive: number[]) {
+/** `older`: also what it would have said for months before the ones that are judged. */
+export function backtest(totals: number[], festive: number[], older = false) {
   const replay = new Map<number, number>();
   const n = totals.length;
   const first = Math.max(MIN_TRAIN, n - BACKTEST_STEPS);
@@ -108,10 +109,11 @@ export function backtest(totals: number[], festive: number[]) {
   let pct = 0;
   let squares = 0;
   let steps = 0;
-  for (let t = first; t < n; t++) {
+  for (let t = older ? MIN_TRAIN : first; t < n; t++) {
     const { level, extra } = totalForecast(totals.slice(0, t), festive.slice(0, t), festive[t]);
     const miss = level + extra - totals[t];
     replay.set(t, level + extra);
+    if (t < first) continue;
     if (totals[t] > 0) {
       pct += Math.abs(miss) / totals[t];
       steps++;

@@ -2,7 +2,7 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
-import { Button, Card, Problem, Row, Select, Toggle, Txt } from "@/components/ui";
+import { Button, Problem, Row, Select, Toggle, Txt } from "@/components/ui";
 import { listGoals } from "@/data/goals";
 import { listQrs } from "@/data/qrs";
 import { setSetting } from "@/data/schema";
@@ -27,7 +27,8 @@ export function WidgetsCard() {
   if (!hasWidgets) return null;
   const set = (key: string, value: string) => setError(change((db) => void setSetting(db, key, value)));
   return (
-    <Card title="Widgets" note="Small parts of Masanta on your phone's home screen, so you need not open the app.">
+    <>
+      <Txt color="mutedText">Small parts of Masanta on your phone&apos;s home screen, so you need not open the app.</Txt>
       {WIDGETS.map((w) => (
         <Row key={w.name}>
           <View style={{ flex: 1 }}>
@@ -47,6 +48,6 @@ export function WidgetsCard() {
       <Toggle label="Show amounts in widgets" value={amounts} onChange={(on) => set("widget-amounts", on ? "1" : "")} />
       <Txt kind="small" color="mutedText">{amounts ? "Anyone who sees your home screen can read them, also while Masanta is locked." : "Without it, widgets show only a percentage."}</Txt>
       {goals.length > 1 ? <Select label="Which goal should the Goal widget show?" value={widgetGoal(goals, chosen)?.name ?? null} options={goals.map((g) => ({ value: g.name, label: g.name }))} onChange={(g) => set("widget-goal", g)} /> : null}
-    </Card>
+    </>
   );
 }

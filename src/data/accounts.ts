@@ -8,6 +8,7 @@
 import { localISO } from "../core/bs";
 import { clean, round2 } from "../core/num";
 import { normaliseCurrency, toNPR } from "../lib/currency";
+import { renameInGraph } from "../lib/graph";
 import { renameInCaptured } from "./captured";
 import { UserError, type Db } from "./db";
 import { removeQr } from "./qrs";
@@ -77,7 +78,7 @@ const checkAmount = (n: number) => {
   return round2(n);
 };
 
-export function addAccount(db: Db, a: AccountInput, now: Date) {
+export function addAccount(db: Db, a: AccountInput & { hidden?: boolean }, now: Date) {
   const amount = checkAmount(a.amount);
   const currency = normaliseCurrency(a.currency);
   const npr = inNPR(db, amount, currency);
@@ -92,7 +93,7 @@ export function addAccount(db: Db, a: AccountInput, now: Date) {
       moveStart(db, m.id, a.savings || a.inStart ? npr : 0);
     }
     setAccountSavings(db, name, a.savings);
-    setAccountHidden(db, name, false);
+    setAccountHidden(db, name, !!a.hidden);
   });
 }
 
@@ -127,6 +128,7 @@ export function updateAccount(db: Db, old: string, a: Omit<AccountInput, "curren
       db.run(`UPDATE recurring SET account = ? WHERE account = ? COLLATE NOCASE`, name, old);
       db.run(`UPDATE OR REPLACE account_qrs SET account = ? WHERE account = ?`, name, old);
       renameInCaptured(db, old, name);
+      setSetting(db, "graph", renameInGraph(getSetting(db, "graph"), old, name));
       if (getSetting(db, "last-account").toLowerCase() === old.toLowerCase()) setSetting(db, "last-account", name);
       db.run(`DELETE FROM account_prefs WHERE account = ?`, old);
       setAccountHidden(db, name, hidden);

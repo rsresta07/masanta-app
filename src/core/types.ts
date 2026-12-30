@@ -59,6 +59,8 @@ export interface EntryInput {
   name: string;
   amount: number;
   date: string;
+  /** HH:MM on that day; missing or empty when not known. */
+  time?: string;
   account: string;
   to_account: string;
   bucket: string;
@@ -70,6 +72,8 @@ export interface Entry extends EntryInput {
   id: number;
   /** Counted in its month. Older imported rows can be listed without being counted. */
   linked: boolean;
+  /** The part of a loan that has not come back; 0 for everything else. */
+  still_open: number;
 }
 
 export interface CategoryLook {
@@ -168,7 +172,13 @@ export interface PlannedCost {
   overdue: boolean;
 }
 
-export type Frequency = "weekly" | "monthly" | "quarterly" | "yearly";
+export type Frequency = "weekly" | "monthly" | "quarterly" | "yearly" | "custom";
+export type RepeatUnit = "day" | "week" | "month" | "year";
+/** Every 2 weeks, every 45 days. */
+export interface Custom {
+  every: number;
+  unit: RepeatUnit;
+}
 export interface RecurringItem {
   id: number;
   kind: "expense" | "income";
@@ -180,6 +190,10 @@ export interface RecurringItem {
   due_day: number;
   /** Month (1 = Baisakh, or January) a quarterly or yearly item first falls due. */
   due_month: number;
+  /** Only when custom: every 2 "week", counted from `starts_on` (YYYY-MM-DD), its first due day. */
+  every?: number;
+  unit?: RepeatUnit | "";
+  starts_on?: string;
   /** Only for an entry that repeats: what each new entry gets, and the day the last one was added for. */
   category?: string;
   account?: string;

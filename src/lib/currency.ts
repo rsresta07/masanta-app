@@ -64,3 +64,11 @@ export function totalInNPR(
   }
   return { total, missing: [...missing] };
 }
+
+/** What a picker says under an account: all the money in it. How much of that is for goals is on Accounts. */
+export const accountDetail = (a: { amount: number; currency?: string; in_goals?: number }) => formatMoney(heldIn(a), a.currency);
+
+/** The account an entry starts with: the one used last, or else the first you pay from. Empty only when there is none. */
+export function usualAccount(accounts: { account: string; savings?: boolean }[], last: string): string {
+  return (accounts.find((a) => a.account === last) ?? accounts.find((a) => !a.savings) ?? accounts[0])?.account ?? "";
+}

@@ -4,6 +4,7 @@ import { clean, round2, sum } from "../core/num";
 import { SAVINGS } from "../core/predict";
 import type { Goal } from "../core/types";
 import { formatMoney, normaliseCurrency, toNPR, type Rates } from "../lib/currency";
+import { clockOf } from "../lib/format";
 import { UserError, type Db } from "./db";
 import { insertEntry } from "./entries";
 
@@ -124,6 +125,6 @@ export function moveGoalMoney(db: Db, req: { goal: string; account: string; amou
     if (req.toGoal && inAccount > acc.amount + 0.004) throw new UserError(`${acc.account} holds only ${formatMoney(acc.amount, acc.currency)}.`);
     if (!req.toGoal && amount > goal.collected_total + 0.004) throw new UserError(`${goal.name} holds only ${formatMoney(goal.collected_total)}.`);
     // An entry like any other, so the goal's history shows it. Out of the goal is below 0, not income.
-    insertEntry(db, { kind: "expense", category: goal.name, name: "", amount: req.toGoal ? amount : -amount, date: localISO(now), account: acc.account, to_account: req.keepIn ?? "", bucket: SAVINGS, note: "", goal: "" }, rates);
+    insertEntry(db, { kind: "expense", category: goal.name, name: "", amount: req.toGoal ? amount : -amount, date: localISO(now), time: clockOf(now), account: acc.account, to_account: req.keepIn ?? "", bucket: SAVINGS, note: "", goal: "" }, rates);
   });
 }

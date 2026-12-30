@@ -42,7 +42,7 @@ The picture itself is not kept. The dots take 2 to 4 KB and stay sharp at any si
 
 **Adding a QR:** More, Accounts, *Add QR*, then a picture or screenshot from the bank or wallet app. A code made for a single payment is accepted with a warning, because it may stop working.
 
-**Adding a widget:** Settings, Widgets, *Add*. If the home screen can't be asked, the card says how to do it by hand.
+**Adding a widget:** Settings, Widgets, *Add*. If the home screen can't be asked, it says how to do it by hand.
 
 - My QR shows one code at a time. The arrows show the next one, and each widget remembers its own.
 - Renaming an account keeps its QR. Removing the account removes it.

@@ -2,15 +2,12 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
-import { DateField } from "@/components/DateField";
-import { AmountField } from "@/components/AmountField";
-import { Button, Card, Problem, Row, Screen, Select, Sheet, Txt } from "@/components/ui";
-import { localISO } from "@/core/bs";
-import { pickCurrentMonth, type Loan } from "@/core/types";
-import { addEntries, listLoans } from "@/data/entries";
-import { formatMoney } from "@/lib/currency";
-import { formatNPR, formatShortDate, parseAmount } from "@/lib/format";
-import { change, useData, useWorkspace } from "@/store";
+import { Button, Card, Row, Screen, Txt } from "@/components/ui";
+import type { Loan } from "@/core/types";
+import { listLoans } from "@/data/entries";
+import { SETTLE, SettleSheet } from "@/features/SettleLoan";
+import { formatNPR, formatShortDate } from "@/lib/format";
+import { useData } from "@/store";
 
 export default function Loans() {
   const router = useRouter();
@@ -24,7 +21,7 @@ export default function Loans() {
           <Row key={l.person}>
             <View style={{ flex: 1 }}>
               <Txt lines={1}>{l.person}</Txt>
-              <Txt kind="small" color="mutedText"><Txt kind="small" amount>{formatNPR(l.amount)}</Txt> · since {formatShortDate(l.since)}</Txt>
+              <Txt kind="small" color="mutedText"><Txt kind="small" amount color="loan">{formatNPR(l.amount)}</Txt> · since {formatShortDate(l.since)}</Txt>
             </View>
             <Button small variant="secondary" title={action} onPress={() => setSettling(l)} />
           </Row>
@@ -35,38 +32,10 @@ export default function Loans() {
   };
   return (
     <Screen>
-      {part("lent", "People owe you", "Nobody owes you anything.", "Got it back", "I lent money")}
-      {part("borrowed", "You owe people", "You owe nobody anything.", "I paid back", "I borrowed money")}
+      {part("lent", "People owe you", "Nobody owes you anything.", SETTLE.lent, "I lent money")}
+      {part("borrowed", "You owe people", "You owe nobody anything.", SETTLE.borrowed, "I borrowed money")}
       <Txt kind="small" color="mutedText">Lending is not spending and borrowing is not income. Loans with interest, such as from a bank, belong under Planner, Debts.</Txt>
-      <Sheet open={settling !== null} onClose={() => setSettling(null)} title={settling?.kind === "lent" ? `${settling.person} paid you back` : `You paid ${settling?.person ?? ""} back`}>
-        {settling ? <Settle key={settling.kind + settling.person} loan={settling} onDone={() => setSettling(null)} /> : null}
-      </Sheet>
+      <SettleSheet loan={settling} onClose={() => setSettling(null)} />
     </Screen>
-  );
-}
-
-function Settle({ loan, onDone }: { loan: Loan; onDone: () => void }) {
-  const { months, rates } = useWorkspace();
-  const accounts = pickCurrentMonth(months)?.accounts ?? [];
-  const [amount, setAmount] = useState(String(loan.amount));
-  const [account, setAccount] = useState("");
-  const [date, setDate] = useState(localISO(new Date()));
-  const [error, setError] = useState("");
-  const save = () => {
-    const value = parseAmount(amount);
-    if (!(value > 0)) return setError("Enter an amount greater than 0.");
-    const problem = change((db) => void addEntries(db, [{ kind: loan.kind, category: "", name: loan.person, amount: -value, date, account, to_account: "", bucket: "", note: "" }], rates));
-    if (problem) setError(problem);
-    else onDone();
-  };
-  return (
-    <>
-      <AmountField label="How much? (NPR)" value={amount} onChangeText={setAmount} />
-      <Select label={loan.kind === "lent" ? "Which account did it go into?" : "Which account did you pay from?"} value={account} options={[{ value: "", label: "No account" }, ...accounts.map((a) => ({ value: a.account, label: `${a.account} (${formatMoney(a.amount, a.currency)})` }))]} onChange={setAccount} />
-      <DateField label="When?" value={date} onChange={setDate} />
-      <Txt kind="small" color="mutedText">Was it only a part? Enter just that part. The rest stays on the list.</Txt>
-      <Problem text={error} />
-      <Button title="Save" onPress={save} />
-    </>
   );
 }

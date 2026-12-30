@@ -1,34 +1,30 @@
 /** A date field with a calendar of the chosen months, and the day in the other calendar small. Like the number pad it opens in the form, under the field. */
-import { Check, ChevronLeft, ChevronRight } from "./icons";
+import { CalendarDays, Check, ChevronLeft, ChevronRight } from "./icons";
 import { use, useRef, useState, type ComponentRef } from "react";
 import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import { bsYear, calendar, dayOfMonth, isDate, localDay, monthDays, monthLabel, monthOfDay, monthRange, toDay, toISO, weekday } from "@/core/bs";
 import { formatDay, formatShortDate } from "@/lib/format";
 import { radius, space, tint, useColors } from "@/theme";
-import { AroundContext, Between, Button, IconButton, Txt } from "./ui";
+import { AroundContext, Between, Button, FieldInside, IconButton, Txt, useFieldBox } from "./ui";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export function DateField({ label, value, onChange, optional }: { label: string; value: string; onChange: (iso: string) => void; optional?: boolean }) {
-  const c = useColors();
+  const field = useFieldBox();
   const [open, setOpen] = useState(false);
   const day = isDate(value) ? toDay(value) : null;
   return (
     <View style={{ gap: space.xs }}>
-      <Txt kind="small" color="mutedText">{label}</Txt>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${day === null ? "none" : `${inWords(day)}, ${formatDay(value)}`}`}
         accessibilityState={{ expanded: open }}
         onPress={() => { Keyboard.dismiss(); setOpen(!open); }}
-        style={[s.field, { borderColor: open ? c.primary : c.input, backgroundColor: c.background }]}
+        style={({ pressed }) => field.box(open, pressed)}
       >
-        {day === null ? <Txt color="mutedText">No date</Txt> : (
-          <>
-            <Txt lines={1} style={{ flex: 1 }}>{inWords(day)}</Txt>
-            <Txt kind="small" color="mutedText">{calendar() === "english" ? inWords(day, "nepali") : formatDay(value)}</Txt>
-          </>
-        )}
+        <FieldInside label={label} icon={CalendarDays} on={open} right={day === null ? null : <Txt kind="small" color="mutedText">{calendar() === "english" ? inWords(day, "nepali") : formatDay(value)}</Txt>}>
+          <Txt kind="value" lines={1} color={day === null ? "mutedText" : "foreground"}>{day === null ? "No date" : inWords(day)}</Txt>
+        </FieldInside>
       </Pressable>
       {open ? <Calendar picked={day} onPick={(d) => { onChange(toISO(d)); setOpen(false); }} /> : null}
       {optional && value ? <Button small variant="ghost" title="Remove date" onPress={() => { onChange(""); setOpen(false); }} /> : null}
@@ -91,7 +87,6 @@ function Calendar({ picked, onPick }: { picked: number | null; onPick: (day: num
 }
 
 const s = StyleSheet.create({
-  field: { minHeight: 46, borderWidth: 1, borderRadius: radius.input, paddingHorizontal: space.md, flexDirection: "row", alignItems: "center", gap: space.sm },
   week: { flexDirection: "row", gap: 2 },
   weekday: { flex: 1, textAlign: "center", fontSize: 12 },
   day: { flex: 1, height: 44, borderRadius: radius.input, borderWidth: 1, borderColor: "transparent", alignItems: "center", justifyContent: "center" },

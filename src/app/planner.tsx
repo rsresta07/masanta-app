@@ -22,7 +22,7 @@ export default function Planner() {
   const { View, about } = VIEWS.find((v) => v.value === tab)!;
   return (
     <Screen>
-      <Chips wrap options={VIEWS} value={tab} onChange={setTab} />
+      <Chips options={VIEWS} value={tab} onChange={setTab} />
       <Txt kind="small" color="mutedText">{about}</Txt>
       <View />
     </Screen>

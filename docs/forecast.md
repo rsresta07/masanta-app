@@ -33,4 +33,4 @@ Home shows money left to spend twice: from the accounts, and from the budget. `d
 
 ## 3. Tests
 
-[tests/app.test.ts](../tests/app.test.ts) checks the calculations with made-up data: `npm test`.
+[tests/predict.test.ts](../tests/predict.test.ts) and [tests/app.test.ts](../tests/app.test.ts) check the calculations with made-up data: `npm test`.

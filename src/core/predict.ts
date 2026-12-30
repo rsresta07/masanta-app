@@ -183,8 +183,10 @@ export function predict(months: MonthSheet[], opt: PredictOptions): BudgetPredic
     }
     if (sumFestival > 0) p.predicted_amount += (extra * festival) / sumFestival;
     else if (sumUsual > 0 && p.confidence !== "high") p.predicted_amount += (extra * p.average_amount) / sumUsual;
+    // A share of the difference never lifts the lower end: an occasional category still costs nothing
+    // in many months.
     const shift = p.predicted_amount - old;
-    p.low = Math.max(0, p.low + shift);
+    p.low = Math.max(0, p.low + Math.min(0, shift));
     p.high += shift;
   }
 
